@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="TOP_CENTER" prefWidth="330.0" spacing="12.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controlador.CodigoVerificacionController">
+<VBox alignment="TOP_CENTER" prefWidth="330.0" spacing="12.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controladores.CodigoVerificacionController">
    <children>
       <Label text="Código de verificación" />
       <Label fx:id="lblPin" text="_ _ _ _ _ _" />

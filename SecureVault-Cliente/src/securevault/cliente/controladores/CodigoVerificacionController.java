@@ -1,4 +1,4 @@
-package securevault.cliente.controlador;
+package securevault.cliente.controladores;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;

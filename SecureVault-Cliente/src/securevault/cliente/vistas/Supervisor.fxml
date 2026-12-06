@@ -16,7 +16,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox prefHeight="650.0" prefWidth="750.0" spacing="12.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controlador.SupervisorController">
+<VBox prefHeight="650.0" prefWidth="750.0" spacing="12.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controladores.SupervisorController">
    <children>
       <HBox alignment="CENTER_LEFT" spacing="10.0">
          <children>

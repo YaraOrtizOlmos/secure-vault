@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.RowConstraints?>
 
-<GridPane alignment="CENTER" hgap="8.0" vgap="8.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controlador.TecladoVirtualController">
+<GridPane alignment="CENTER" hgap="8.0" vgap="8.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controladores.TecladoVirtualController">
    <columnConstraints>
       <ColumnConstraints halignment="CENTER" prefWidth="80.0" />
       <ColumnConstraints halignment="CENTER" prefWidth="80.0" />

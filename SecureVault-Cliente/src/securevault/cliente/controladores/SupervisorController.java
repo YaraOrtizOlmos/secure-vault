@@ -1,17 +1,17 @@
-package securevault.cliente.controlador;
+package securevault.cliente.controladores;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 
-public class OperadorController {
+public class SupervisorController {
 
     @FXML
-    private void subirDocumento(ActionEvent event) {
+    private void actualizarPendientes(ActionEvent event) {
         // Pendiente
     }
 
     @FXML
-    private void quitarDocumento(ActionEvent event) {
+    private void descargarDocumento(ActionEvent event) {
         // Pendiente
     }
 
@@ -21,17 +21,12 @@ public class OperadorController {
     }
 
     @FXML
-    private void limpiarFormulario(ActionEvent event) {
+    private void aprobar(ActionEvent event) {
         // Pendiente
     }
 
     @FXML
-    private void enviar(ActionEvent event) {
-        // Pendiente
-    }
-
-    @FXML
-    private void actualizarSolicitudes(ActionEvent event) {
+    private void rechazar(ActionEvent event) {
         // Pendiente
     }
 

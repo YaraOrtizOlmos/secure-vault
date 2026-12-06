@@ -10,7 +10,7 @@ public class SecureVaultCliente extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        Parent root = FXMLLoader.load(getClass().getResource("vista/InicioSesion.fxml"));
+        Parent root = FXMLLoader.load(getClass().getResource("vistas/InicioSesion.fxml"));
         stage.setScene(new Scene(root));
         stage.setTitle("SecureVault - Inicio de sesión");
         stage.show();
