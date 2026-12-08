@@ -2,18 +2,59 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
 
 <VBox alignment="TOP_CENTER" prefWidth="330.0" spacing="12.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controladores.CodigoVerificacionController">
    <children>
-      <Label text="Código de verificación" />
-      <Label fx:id="lblPin" text="_ _ _ _ _ _" />
-      <Hyperlink fx:id="lnkReenviar" onAction="#reenviar" text="Reenviar" />
-      <Label text="Si no recibes el código en 3 minutos, selecciona reenviar" wrapText="true" />
-      <fx:include fx:id="tecladoVirtual" source="TecladoVirtual.fxml" />
+      <HBox alignment="CENTER" spacing="15.0">
+         <children>
+            <Label text="PIN">
+               <font>
+                  <Font size="16.0" />
+               </font>
+            </Label>
+            <Label fx:id="lblPin" text="_ _ _ _ _ _">
+               <font>
+                  <Font size="16.0" />
+               </font>
+            </Label>
+         </children>
+      </HBox>
+      <Button fx:id="btnReenviar" mnemonicParsing="false" onAction="#reenviar" text="Reenviar" />
+      <Label text="Si no recibes el código en 3 minutos, selecciona reenviar" textAlignment="CENTER" wrapText="true" />
+      <GridPane alignment="CENTER" hgap="8.0" vgap="8.0">
+         <columnConstraints>
+            <ColumnConstraints halignment="CENTER" prefWidth="80.0" />
+            <ColumnConstraints halignment="CENTER" prefWidth="80.0" />
+            <ColumnConstraints halignment="CENTER" prefWidth="80.0" />
+         </columnConstraints>
+         <rowConstraints>
+            <RowConstraints prefHeight="35.0" />
+            <RowConstraints prefHeight="35.0" />
+            <RowConstraints prefHeight="35.0" />
+            <RowConstraints prefHeight="35.0" />
+         </rowConstraints>
+         <children>
+            <Button fx:id="btn1" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="1" />
+            <Button fx:id="btn2" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="2" GridPane.columnIndex="1" />
+            <Button fx:id="btn3" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="3" GridPane.columnIndex="2" />
+            <Button fx:id="btn4" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="4" GridPane.rowIndex="1" />
+            <Button fx:id="btn5" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="5" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Button fx:id="btn6" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="6" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+            <Button fx:id="btn7" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="7" GridPane.rowIndex="2" />
+            <Button fx:id="btn8" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="8" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Button fx:id="btn9" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="9" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+            <Button fx:id="btnBorrar" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#borrar" text="Borrar" GridPane.rowIndex="3" />
+            <Button fx:id="btn0" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#presionarDigito" text="0" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <Button fx:id="btnLimpiar" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#limpiar" text="Limpiar" GridPane.columnIndex="2" GridPane.rowIndex="3" />
+         </children>
+      </GridPane>
       <HBox alignment="CENTER" spacing="10.0">
          <children>
             <Button fx:id="btnCancelar" cancelButton="true" mnemonicParsing="false" onAction="#cancelar" text="Cancelar" />
