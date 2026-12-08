@@ -91,13 +91,24 @@ jobs:
       - name: Compile and test SecureVault ServerProxy
         shell: pwsh
         run: |
-          $junit = "$env:RUNNER_TEMP/test-libs/junit-4.13.2.jar"
-          $hamcrest = "$env:RUNNER_TEMP/test-libs/hamcrest-core-1.3.jar"
+          $ErrorActionPreference = "Stop"
+
+          $javaHome = $env:JAVA_HOME.Replace('\', '/')
+          $testLibs = "$env:RUNNER_TEMP/test-libs".Replace('\', '/')
+
+          $junit = "$testLibs/junit-4.13.2.jar"
+          $hamcrest = "$testLibs/hamcrest-core-1.3.jar"
+
+          $propertiesFile = "$env:RUNNER_TEMP/securevault-ci.properties"
+
+          @(
+            "platforms.JDK_1.8.home=$javaHome"
+            "libs.junit_4.classpath=$junit;$hamcrest"
+            "libs.hamcrest.classpath=$hamcrest"
+          ) | Set-Content -Path $propertiesFile -Encoding ascii
 
           ant -f "SecureVault-ServerProxy/build.xml" `
-            "-Dplatforms.JDK_1.8.home=$env:JAVA_HOME" `
-            "-Dlibs.junit_4.classpath=$junit" `
-            "-Dlibs.hamcrest.classpath=$hamcrest" `
+            -propertyfile "$propertiesFile" `
             clean compile test
 
           if ($LASTEXITCODE -ne 0) {
