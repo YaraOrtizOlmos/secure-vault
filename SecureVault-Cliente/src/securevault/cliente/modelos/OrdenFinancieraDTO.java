@@ -1,9 +1,75 @@
 package securevault.cliente.modelos;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  *
  * @author sebas
  */
 public class OrdenFinancieraDTO {
     
+    private int idOrden;
+    private String folio;
+    private String fechaRegistro;
+    private String fechaEvaluacion;
+    private BigDecimal monto;
+    private String beneficiario;
+    private String descripcion;
+    private String estado;
+    private String nombreSolicitante;
+    private String nombreAutorizador;
+    private byte[] firmaSolicitante;
+    private byte[] firmaAutorizador;
+    private List<DocumentoRespaldoDTO> documentos;
+
+    public OrdenFinancieraDTO() {
+        this.documentos = new ArrayList<>();
+    }
+
+    public int getIdOrden() { return idOrden; }
+    public void setIdOrden(int idOrden) { this.idOrden = idOrden; }
+
+    public String getFolio() { return folio; }
+    public void setFolio(String folio) { this.folio = folio; }
+
+    public String getFechaRegistro() { return fechaRegistro; }
+    public void setFechaRegistro(String fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+
+    public String getFechaEvaluacion() { return fechaEvaluacion; }
+    public void setFechaEvaluacion(String fechaEvaluacion) { this.fechaEvaluacion = fechaEvaluacion; }
+
+    public BigDecimal getMonto() { return monto; }
+    public void setMonto(BigDecimal monto) { this.monto = monto; }
+
+    public String getBeneficiario() { return beneficiario; }
+    public void setBeneficiario(String beneficiario) { this.beneficiario = beneficiario; }
+
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
+
+    public String getNombreSolicitante() { return nombreSolicitante; }
+    public void setNombreSolicitante(String nombreSolicitante) { this.nombreSolicitante = nombreSolicitante; }
+
+    public String getNombreAutorizador() { return nombreAutorizador; }
+    public void setNombreAutorizador(String nombreAutorizador) { this.nombreAutorizador = nombreAutorizador; }
+
+    public byte[] getFirmaSolicitante() { return firmaSolicitante; }
+    public void setFirmaSolicitante(byte[] firmaSolicitante) { this.firmaSolicitante = firmaSolicitante; }
+
+    public byte[] getFirmaAutorizador() { return firmaAutorizador; }
+    public void setFirmaAutorizador(byte[] firmaAutorizador) { this.firmaAutorizador = firmaAutorizador; }
+
+    public List<DocumentoRespaldoDTO> getDocumentos() { return documentos; }
+    public void setDocumentos(List<DocumentoRespaldoDTO> documentos) { this.documentos = documentos; }
+
+    // Getter derivado para mostrar el conteo en la columna "Documentos" de Mis solicitudes
+    public String getResumenDocumentos() {
+        int cantidad = (documentos == null) ? 0 : documentos.size();
+        return cantidad + (cantidad == 1 ? " documento" : " documentos");
+    }
 }
