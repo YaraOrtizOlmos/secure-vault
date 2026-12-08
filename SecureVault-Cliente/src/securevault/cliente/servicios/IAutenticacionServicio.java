@@ -11,16 +11,15 @@ import securevault.cliente.modelos.UsuarioDTO;
  */
 public interface IAutenticacionServicio {
     
-    void validarCredenciales(String usuario, char[] contrasena)
+    // Valida credenciales, genera/envia el codigo MFA y devuelve el idVerificacion
+    String validarCredenciales(String usuario, char[] contrasenia)
             throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException;
 
-    void enviarCodigoMfa(String usuario, String operacion)
-            throws ErrorBaseDatosException, ErrorConexionException;
+    // Verifica el codigo MFA y, si es valido, devuelve el UsuarioDTO con su token de acceso
+    UsuarioDTO verificarCodigoMfa(String idVerificacion, char[] codigo)
+            throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException;
 
-    boolean verificarCodigoMfa(String usuario, char[] codigo, String operacion)
-            throws ErrorBaseDatosException, ErrorConexionException;
-
-    UsuarioDTO iniciarSesionAutorizada(String usuario)
+    String reenviarCodigoMfa(String idVerificacion)
             throws ErrorBaseDatosException, ErrorConexionException;
 
     void cerrarSesion(String tokenAcceso)

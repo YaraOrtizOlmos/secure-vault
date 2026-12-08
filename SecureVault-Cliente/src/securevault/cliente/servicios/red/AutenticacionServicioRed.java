@@ -17,22 +17,17 @@ import securevault.cliente.servicios.IAutenticacionServicio;
 public class AutenticacionServicioRed implements IAutenticacionServicio {
 
     @Override
-    public void validarCredenciales(String usuario, char[] contrasena) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException {
+    public String validarCredenciales(String usuario, char[] contrasenia) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
     @Override
-    public void enviarCodigoMfa(String usuario, String operacion) throws ErrorBaseDatosException, ErrorConexionException {
+    public UsuarioDTO verificarCodigoMfa(String idVerificacion, char[] codigo) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
     @Override
-    public boolean verificarCodigoMfa(String usuario, char[] codigo, String operacion) throws ErrorBaseDatosException, ErrorConexionException {
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
-    }
-
-    @Override
-    public UsuarioDTO iniciarSesionAutorizada(String usuario) throws ErrorBaseDatosException, ErrorConexionException {
+    public String reenviarCodigoMfa(String idVerificacion) throws ErrorBaseDatosException, ErrorConexionException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
@@ -40,5 +35,7 @@ public class AutenticacionServicioRed implements IAutenticacionServicio {
     public void cerrarSesion(String tokenAcceso) throws ErrorConexionException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
+
+    
     
 }

@@ -13,6 +13,8 @@ public class RegistroBitacoraSeguridadDTO {
     private String detalle;
     private String estado;
     private byte[] hashOperacion;
+    private int idOrden;
+    private String folio;
 
     public RegistroBitacoraSeguridadDTO() {}
 
@@ -46,4 +48,10 @@ public class RegistroBitacoraSeguridadDTO {
 
     public byte[] getHashOperacion() { return hashOperacion; }
     public void setHashOperacion(byte[] hashOperacion) { this.hashOperacion = hashOperacion; }
+    
+    public int getIdOrden() { return idOrden; }
+    public void setIdOrden(int idOrden) { this.idOrden = idOrden; }
+
+    public String getFolio() { return folio; }
+    public void setFolio(String folio) { this.folio = folio; }
 }
