@@ -22,10 +22,9 @@ public class NavegadorVistas {
         }
 
         switch (rol.toUpperCase()) {
-            case "OPERADOR":
+            case "SOLICITANTE":
                 return "Operador";
             case "AUTORIZADOR":
-            case "SUPERVISOR":
                 return "Supervisor";
             case "AUDITOR":
                 return "Auditor";
@@ -40,10 +39,9 @@ public class NavegadorVistas {
         }
 
         switch (rol.toUpperCase()) {
-            case "OPERADOR":
+            case "SOLICITANTE":
                 return "SecureVault - Operador / Solicitante";
             case "AUTORIZADOR":
-            case "SUPERVISOR":
                 return "SecureVault - Supervisor / Autorizador";
             case "AUDITOR":
                 return "SecureVault - Auditor / Oficial de Seguridad";
