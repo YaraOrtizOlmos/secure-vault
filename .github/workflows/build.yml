@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Java 8 with JavaFX
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: zulu
           java-version: '8'
@@ -96,7 +96,7 @@ jobs:
 
           ant -f "SecureVault-ServerProxy/build.xml" `
             "-Dplatforms.JDK_1.8.home=$env:JAVA_HOME" `
-            "-Dlibs.junit_4.classpath=$junit;$hamcrest" `
+            "-Dlibs.junit_4.classpath=$junit" `
             "-Dlibs.hamcrest.classpath=$hamcrest" `
             clean compile test
 
@@ -105,7 +105,7 @@ jobs:
           }
 
       - name: Set up Java for SonarScanner
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
