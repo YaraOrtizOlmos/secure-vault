@@ -1,0 +1,75 @@
+package securevault.cliente.seguridad;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Properties;
+
+/**
+ *
+ * @author sebas
+ */
+public class ConfiguracionCliente {
+    
+    private static final String CARPETA_CONFIGURACION = "securevault-config";
+    private static final String ARCHIVO_PROPIEDADES = "cliente.properties";
+    private static final String SUFIJO_CLAVE_PRIVADA = "_private.der";
+
+    private static Properties propiedades;
+
+    private ConfiguracionCliente() {
+    }
+
+    private static Path obtenerRutaBase() {
+        return Paths.get(System.getProperty("user.home"), CARPETA_CONFIGURACION);
+    }
+
+    private static void asegurarCarga() throws IOException {
+        if (propiedades != null) {
+            return;
+        }
+
+        Path rutaArchivo = obtenerRutaBase().resolve(ARCHIVO_PROPIEDADES);
+        Properties propiedadesCargadas = new Properties();
+
+        // Se lee desde el sistema de archivos externo para mantener la 
+        // configuracion fuera del repositorio
+        try (InputStream flujoEntrada = Files.newInputStream(rutaArchivo)) {
+            propiedadesCargadas.load(flujoEntrada);
+        }
+
+        propiedades = propiedadesCargadas;
+    }
+
+    public static String obtenerHostProxy() throws IOException {
+        asegurarCarga();
+        return propiedades.getProperty("proxy.host");
+    }
+
+    public static int obtenerPuertoProxy() throws IOException {
+        asegurarCarga();
+        return Integer.parseInt(propiedades.getProperty("proxy.port"));
+    }
+
+    public static byte[] obtenerBytesClavePublicaProxy() throws IOException {
+        asegurarCarga();
+        Path rutaClave = obtenerRutaBase().resolve(propiedades.getProperty(
+                "proxy.clave_publica"));
+        return Files.readAllBytes(rutaClave);
+    }
+
+    public static byte[] obtenerBytesClavePrivadaUsuario(String nombreUsuario) 
+            throws IOException {
+        asegurarCarga();
+        Path directorioLlaves = obtenerRutaBase().resolve(
+                propiedades.getProperty("llaves.directorio"));
+        Path rutaClave = directorioLlaves.resolve(nombreUsuario 
+                + SUFIJO_CLAVE_PRIVADA);
+
+        // Se lee directo a byte[] para cumplir con Read-Once y 
+        // evitar que la clave pase por un String en el heap
+        return Files.readAllBytes(rutaClave);
+    }
+}
