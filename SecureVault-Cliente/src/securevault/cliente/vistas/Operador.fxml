@@ -17,7 +17,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox prefHeight="650.0" prefWidth="750.0" spacing="12.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controladores.OperadorController">
+<VBox prefHeight="680.0" prefWidth="980.0" spacing="12.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controladores.OperadorController">
    <children>
       <HBox alignment="CENTER_LEFT" spacing="10.0">
          <children>
@@ -27,7 +27,7 @@
                </font>
             </Label>
             <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnCerrarSesion" mnemonicParsing="false" onAction="#cerrarSesion" text="Cerrar sesión" />
+            <Button mnemonicParsing="false" onAction="#cerrarSesion" text="Cerrar sesión" />
          </children>
       </HBox>
       <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
@@ -38,7 +38,7 @@
                      <children>
                         <GridPane hgap="10.0" vgap="10.0">
                            <columnConstraints>
-                              <ColumnConstraints hgrow="NEVER" minWidth="150.0" prefWidth="150.0" />
+                              <ColumnConstraints hgrow="NEVER" minWidth="170.0" prefWidth="150.0" />
                               <ColumnConstraints hgrow="ALWAYS" prefWidth="400.0" />
                               <ColumnConstraints hgrow="NEVER" minWidth="90.0" prefWidth="90.0" />
                            </columnConstraints>
@@ -63,7 +63,7 @@
                                           <Label fx:id="lblContadorDocumentos" text="0 de 5 documentos" />
                                           <Region HBox.hgrow="ALWAYS" />
                                           <Button fx:id="btnSubirDocumento" mnemonicParsing="false" onAction="#subirDocumento" text="Subir" />
-                                          <Button fx:id="btnQuitarDocumento" mnemonicParsing="false" onAction="#quitarDocumento" text="Quitar" />
+                                          <Button mnemonicParsing="false" onAction="#quitarDocumento" text="Quitar" />
                                        </children>
                                     </HBox>
                                     <TableView fx:id="tblDocumentos" prefHeight="120.0">
@@ -82,8 +82,8 @@
                         </GridPane>
                         <HBox alignment="CENTER_RIGHT" spacing="10.0">
                            <children>
-                              <Button fx:id="btnLimpiar" mnemonicParsing="false" onAction="#limpiarFormulario" text="Limpiar" />
-                              <Button fx:id="btnEnviar" mnemonicParsing="false" onAction="#enviar" text="Enviar" />
+                              <Button mnemonicParsing="false" onAction="#limpiarFormulario" text="Limpiar" />
+                              <Button mnemonicParsing="false" onAction="#enviar" text="Enviar" />
                            </children>
                         </HBox>
                         <Label fx:id="lblMensaje" wrapText="true" />
@@ -114,7 +114,7 @@
                         </TableView>
                         <HBox alignment="CENTER_RIGHT">
                            <children>
-                              <Button fx:id="btnActualizar" mnemonicParsing="false" onAction="#actualizarSolicitudes" text="Actualizar" />
+                              <Button mnemonicParsing="false" onAction="#actualizarSolicitudes" text="Actualizar" />
                            </children>
                         </HBox>
                      </children>
