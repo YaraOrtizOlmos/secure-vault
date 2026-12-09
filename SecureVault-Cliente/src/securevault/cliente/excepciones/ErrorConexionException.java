@@ -22,4 +22,8 @@ public class ErrorConexionException extends Exception {
     public ErrorConexionException(String msg) {
         super(msg);
     }
+    
+    public ErrorConexionException(String msg, Throwable causa) {
+        super(msg, causa);
+    }
 }
