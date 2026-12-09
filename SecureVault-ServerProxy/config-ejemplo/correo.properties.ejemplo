@@ -1,0 +1,14 @@
+# Plantilla SIN secretos. Copiar a:
+#   C:\Users\<TuUsuario>\securevault-config\servidor\correo.properties
+# y completar. NUNCA subir el archivo real a Git.
+#
+# Las credenciales SMTP NO van en este archivo. Se leen solo de variables de entorno:
+#   SECUREVAULT_SMTP_USER      cuenta que autentica en el SMTP
+#   SECUREVAULT_SMTP_PASSWORD  contraseña de aplicación (con Gmail requiere verificación en 2 pasos)
+
+smtp.host=smtp.gmail.com
+smtp.puerto=587
+# STARTTLS (puerto 587) o SSL (puerto 465). Siempre con verificación de identidad del servidor.
+smtp.seguridad=STARTTLS
+smtp.remitente=cuenta-del-proyecto@gmail.com
+smtp.nombre_remitente=SecureVault
