@@ -33,13 +33,16 @@ public final class CifradoHibrido {
     private static final int TAMANO_IV = 12;
     private static final int TAMANO_ETIQUETA_GCM = 128;
 
+    private static final int LONGITUD_LLAVE_CIFRADA_BASE64 = 344;
+    private static final int LONGITUD_IV_BASE64 = 16;
+
     private static final OAEPParameterSpec PARAMETROS_OAEP =
             new OAEPParameterSpec(
                     "SHA-256",
                     "MGF1",
                     MGF1ParameterSpec.SHA256,
                     PSource.PSpecified.DEFAULT);
-    
+
     private final PrivateKey llavePrivadaProxy;
     private final SecureRandom generadorAleatorio;
 
@@ -48,89 +51,89 @@ public final class CifradoHibrido {
         this.generadorAleatorio = new SecureRandom();
     }
 
-    public byte[] recuperarLlaveAES(String llaveCifrada)
-            throws GeneralSecurityException {
+    public byte[] recuperarLlaveAES(String llaveCifrada) throws GeneralSecurityException {
+        if (llaveCifrada == null
+                || llaveCifrada.length() != LONGITUD_LLAVE_CIFRADA_BASE64) {
+            throw new GeneralSecurityException(
+                    "La longitud de la llave cifrada es inválida.");
+        }
 
         byte[] bytesLlaveCifrada = decodificarBase64(llaveCifrada);
 
         if (bytesLlaveCifrada.length != TAMANO_RSA_BYTES) {
             throw new GeneralSecurityException(
-                    "Longitud de llave cifrada inválida.");
+                    "El tamaño de la llave cifrada es inválido.");
         }
 
-        Cipher descifrador = Cipher.getInstance(ALGORITMO_RSA);
+        Cipher cifrador = Cipher.getInstance(ALGORITMO_RSA);
 
-        descifrador.init(
+        cifrador.init(
                 Cipher.DECRYPT_MODE,
                 llavePrivadaProxy,
                 PARAMETROS_OAEP);
 
-        byte[] llaveAES = descifrador.doFinal(bytesLlaveCifrada);
+        byte[] llaveAES = cifrador.doFinal(bytesLlaveCifrada);
 
         if (llaveAES.length != TAMANO_LLAVE_AES) {
             Arrays.fill(llaveAES, (byte) 0);
 
             throw new GeneralSecurityException(
-                    "Longitud de llave AES inválida.");
+                    "El tamaño de la llave AES es inválido.");
         }
 
         return llaveAES;
     }
 
     public String descifrarSolicitud(
-            MensajeCifrado mensaje,
-            byte[] llaveAES)
+            MensajeCifrado mensaje, byte[] llaveAES)
             throws GeneralSecurityException {
 
         validarLlaveAES(llaveAES);
 
         if (mensaje == null) {
+            throw new IllegalArgumentException(
+                    "El mensaje cifrado es obligatorio.");
+        }
+
+        if (mensaje.getIv() == null
+                || mensaje.getIv().length() != LONGITUD_IV_BASE64) {
+
             throw new GeneralSecurityException(
-                    "Mensaje cifrado obligatorio.");
+                    "La longitud del vector de inicialización es inválida.");
         }
 
         byte[] iv = decodificarBase64(mensaje.getIv());
 
         if (iv.length != TAMANO_IV) {
             throw new GeneralSecurityException(
-                    "Longitud de IV inválida.");
+                    "El tamaño del vector de inicialización es inválido.");
         }
 
         byte[] datosCifrados =
                 decodificarBase64(mensaje.getDatosCifrados());
 
-        if (datosCifrados.length < TAMANO_ETIQUETA_GCM / Byte.SIZE) {
+        if (datosCifrados.length < TAMANO_ETIQUETA_GCM / 8) {
             throw new GeneralSecurityException(
-                    "Contenido cifrado incompleto.");
+                    "El tamaño de los datos cifrados es inválido.");
         }
 
-        SecretKeySpec especificacionLlave = new SecretKeySpec(llaveAES, "AES");
+        Cipher cifrador = Cipher.getInstance(ALGORITMO_AES);
 
-        GCMParameterSpec parametrosGcm =
-                new GCMParameterSpec(TAMANO_ETIQUETA_GCM, iv);
-
-        Cipher descifrador = Cipher.getInstance(ALGORITMO_AES);
-
-        descifrador.init(
+        cifrador.init(
                 Cipher.DECRYPT_MODE,
-                especificacionLlave,
-                parametrosGcm);
+                new SecretKeySpec(llaveAES, "AES"),
+                new GCMParameterSpec(TAMANO_ETIQUETA_GCM, iv));
 
-        byte[] datosDescifrados =
-                descifrador.doFinal(datosCifrados);
+        byte[] datosDescifrados = cifrador.doFinal(datosCifrados);
 
         try {
-
-            return StandardCharsets.UTF_8
-                    .newDecoder()
+            return StandardCharsets.UTF_8.newDecoder()
                     .decode(ByteBuffer.wrap(datosDescifrados))
                     .toString();
-
         } catch (CharacterCodingException ex) {
             throw new GeneralSecurityException(
-                    "El contenido descifrado no es UTF-8 válido.",
+                    "Los datos descifrados contienen caracteres inválidos.",
                     ex);
-
         } finally {
             Arrays.fill(datosDescifrados, (byte) 0);
         }
@@ -146,28 +149,35 @@ public final class CifradoHibrido {
 
         if (respuesta == null || respuesta.isEmpty()) {
             throw new IllegalArgumentException(
-                    "El contenido de la respuesta es obligatorio.");
+                    "La respuesta es obligatoria.");
+        }
+
+        if (!StandardCharsets.UTF_8.newEncoder().canEncode(respuesta)) {
+            throw new IllegalArgumentException(
+                    "La respuesta contiene caracteres Unicode inválidos.");
+        }
+
+        if (ivSolicitud == null
+                || ivSolicitud.length() != LONGITUD_IV_BASE64) {
+            throw new GeneralSecurityException(
+                    "La longitud del vector de inicialización es inválida.");
         }
 
         byte[] ivAnterior = decodificarBase64(ivSolicitud);
 
         if (ivAnterior.length != TAMANO_IV) {
-            throw new GeneralSecurityException("Longitud de IV inválida.");
+            throw new GeneralSecurityException(
+                    "El tamaño del vector de inicialización es inválido.");
         }
 
         byte[] iv = generarVectorInicializacion(ivAnterior);
-
-        SecretKeySpec especificacionLlave = new SecretKeySpec(llaveAES, "AES");
-
-        GCMParameterSpec parametrosGcm =
-                new GCMParameterSpec(TAMANO_ETIQUETA_GCM, iv);
 
         Cipher cifrador = Cipher.getInstance(ALGORITMO_AES);
 
         cifrador.init(
                 Cipher.ENCRYPT_MODE,
-                especificacionLlave,
-                parametrosGcm);
+                new SecretKeySpec(llaveAES, "AES"),
+                new GCMParameterSpec(TAMANO_ETIQUETA_GCM, iv));
 
         byte[] datosPlanos = respuesta.getBytes(StandardCharsets.UTF_8);
 
@@ -177,8 +187,7 @@ public final class CifradoHibrido {
             return new MensajeCifrado(
                     null,
                     Base64.getEncoder().encodeToString(iv),
-                    Base64.getEncoder().encodeToString(
-                            datosCifrados));
+                    Base64.getEncoder().encodeToString(datosCifrados));
 
         } finally {
             Arrays.fill(datosPlanos, (byte) 0);
@@ -202,18 +211,19 @@ public final class CifradoHibrido {
                 ConfiguracionProxy.getRutaClavePrivada());
 
         try {
-
-            PKCS8EncodedKeySpec especificacionLlave =
+            PKCS8EncodedKeySpec especificacion =
                     new PKCS8EncodedKeySpec(bytesLlave);
 
-            PrivateKey llave = KeyFactory.getInstance("RSA")
-                    .generatePrivate(especificacionLlave);
+            KeyFactory fabricaLlaves = KeyFactory.getInstance("RSA");
+
+            PrivateKey llave = fabricaLlaves.generatePrivate(especificacion);
 
             if (!(llave instanceof RSAPrivateKey)
-                    || ((RSAPrivateKey) llave)
-                            .getModulus().bitLength() != TAMANO_RSA_BITS) {
+                    || ((RSAPrivateKey) llave).getModulus().bitLength()
+                    != TAMANO_RSA_BITS) {
+
                 throw new GeneralSecurityException(
-                        "Tamaño de llave RSA no permitido.");
+                        "La llave privada RSA debe ser de 2048 bits.");
             }
 
             return llave;
@@ -225,17 +235,18 @@ public final class CifradoHibrido {
 
     private static byte[] decodificarBase64(String contenido)
             throws GeneralSecurityException {
-        
+
         if (contenido == null || contenido.isEmpty()) {
             throw new GeneralSecurityException(
-                    "Contenido Base64 obligatorio.");
+                    "El contenido Base64 es obligatorio.");
         }
 
         try {
             return Base64.getDecoder().decode(contenido);
         } catch (IllegalArgumentException ex) {
             throw new GeneralSecurityException(
-                    "Contenido Base64 inválido.", ex);
+                    "El contenido Base64 tiene un formato inválido.",
+                    ex);
         }
     }
 
