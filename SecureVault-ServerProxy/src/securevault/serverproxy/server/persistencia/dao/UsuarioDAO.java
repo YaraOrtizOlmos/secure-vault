@@ -111,24 +111,35 @@ public final class UsuarioDAO {
     
     public String obtenerNombreCompletoUsuario(Connection conexion,
         int idUsuario) throws SQLException {
+        String nombreCompleto = null;
 
-    String nombreCompleto = null;
+        String consulta = "SELECT nombre_completo FROM usuarios "
+                + "WHERE id_usuario = ?";
 
-    String consulta = "SELECT nombre_completo FROM usuarios "
-            + "WHERE id_usuario = ?";
+        try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
 
-    try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
+            ps.setInt(1, idUsuario);
 
-        ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
 
-        try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    nombreCompleto = rs.getString("nombre_completo");
+                }
+            }
+        }
 
-            if (rs.next()) {
-                nombreCompleto = rs.getString("nombre_completo");
+        return nombreCompleto;
+    }
+    public boolean esUsuarioActivo(Connection conexion, int idUsuario) throws SQLException {
+        String sql = "SELECT id_usuario FROM usuarios "
+                + "WHERE id_usuario = ? AND estado = 1 FOR SHARE";
+
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setInt(1, idUsuario);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                return resultado.next();
             }
         }
     }
-
-    return nombreCompleto;
-}
 }
