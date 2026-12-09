@@ -17,6 +17,7 @@ public final class AutenticacionLlaveCompartida {
 
     public static final String PROXY_SERVIDOR = "PROXY_SERVIDOR";
     public static final String SERVIDOR_PROXY = "SERVIDOR_PROXY";
+
     private static final String ALGORITMO = "HmacSHA256";
     private static final String VARIABLE_ENTORNO_PSK = "SECUREVAULT_PSK";
     private static final String ACCESS_KEY_ID_AUTORIZADO = "PROXY_SECUREVAULT_01";
@@ -25,18 +26,19 @@ public final class AutenticacionLlaveCompartida {
     private static final int TAMANO_HMAC = 32;
     private static final int TAMANO_IDENTIFICADOR = 16;
 
+    private static final int LONGITUD_IDENTIFICADOR_BASE64 = 24;
+    private static final int LONGITUD_HMAC_BASE64 = 44;
+
     private final String accessKeyId;
     private final SecretKeySpec llaveCompartida;
     private final SecureRandom generadorAleatorio;
 
-    public AutenticacionLlaveCompartida(
-            String accessKeyId)
+    public AutenticacionLlaveCompartida(String accessKeyId)
             throws GeneralSecurityException {
 
         if (!ACCESS_KEY_ID_AUTORIZADO.equals(accessKeyId)) {
             throw new IllegalStateException(
-                    "El identificador de acceso configurado "
-                    + "no está autorizado.");
+                    "Identificador de acceso no autorizado.");
         }
 
         this.accessKeyId = accessKeyId;
@@ -48,22 +50,18 @@ public final class AutenticacionLlaveCompartida {
     }
 
     public MensajeAutenticado crearMensajeAutenticado(
-            String contenido,
-            String direccion)
+            String contenido, String direccion)
             throws GeneralSecurityException {
 
         validarDireccion(direccion);
 
         if (contenido == null || contenido.isEmpty()) {
-
             throw new IllegalArgumentException(
                     "El contenido del mensaje es obligatorio.");
         }
 
         long fechaGeneracion = System.currentTimeMillis();
-
-        String identificadorMensaje =
-                generarIdentificadorMensaje();
+        String identificadorMensaje = generarIdentificadorMensaje();
 
         byte[] hmac = calcularHmac(
                 direccion,
@@ -81,21 +79,14 @@ public final class AutenticacionLlaveCompartida {
     }
 
     public boolean verificarAutenticidadMensaje(
-            MensajeAutenticado mensaje,
-            String direccion)
+            MensajeAutenticado mensaje, String direccion)
             throws GeneralSecurityException {
 
         validarDireccion(direccion);
 
-        if (mensaje == null) {
-            return false;
-        }
-
-        if (!accessKeyId.equals(mensaje.getAccessKeyId())) {
-            return false;
-        }
-
-        if (mensaje.getFechaGeneracion() <= 0
+        if (mensaje == null
+                || !accessKeyId.equals(mensaje.getAccessKeyId())
+                || mensaje.getFechaGeneracion() <= 0
                 || mensaje.getIdentificadorMensaje() == null
                 || mensaje.getContenido() == null
                 || mensaje.getContenido().isEmpty()
@@ -104,15 +95,23 @@ public final class AutenticacionLlaveCompartida {
             return false;
         }
 
+        if (mensaje.getIdentificadorMensaje().length()
+                != LONGITUD_IDENTIFICADOR_BASE64
+                || mensaje.getHmac().length()
+                != LONGITUD_HMAC_BASE64) {
+
+            return false;
+        }
+
         byte[] identificador;
         byte[] hmacRecibido;
 
         try {
+
             identificador = Base64.getDecoder().decode(
                     mensaje.getIdentificadorMensaje());
 
-            hmacRecibido = Base64.getDecoder().decode(
-                    mensaje.getHmac());
+            hmacRecibido = Base64.getDecoder().decode(mensaje.getHmac());
 
         } catch (IllegalArgumentException ex) {
             return false;
@@ -120,29 +119,30 @@ public final class AutenticacionLlaveCompartida {
 
         if (identificador.length != TAMANO_IDENTIFICADOR
                 || hmacRecibido.length != TAMANO_HMAC) {
-
             return false;
         }
 
-        String identificadorCanonico =
-                Base64.getEncoder().encodeToString(
-                        identificador);
-
-        if (!identificadorCanonico.equals(
-                mensaje.getIdentificadorMensaje())) {
-
+        String identificadorCanonico = Base64.getEncoder()
+                .encodeToString(identificador);
+        
+        if (!identificadorCanonico.equals(mensaje.getIdentificadorMensaje())) {
             return false;
         }
 
-        byte[] hmacEsperado = calcularHmac(
-                direccion,
-                mensaje.getAccessKeyId(),
-                mensaje.getFechaGeneracion(),
-                mensaje.getIdentificadorMensaje(),
-                mensaje.getContenido());
+        byte[] hmacEsperado;
 
-        return MessageDigest.isEqual(
-                hmacEsperado, hmacRecibido);
+        try {
+            hmacEsperado = calcularHmac(
+                    direccion,
+                    mensaje.getAccessKeyId(),
+                    mensaje.getFechaGeneracion(),
+                    mensaje.getIdentificadorMensaje(),
+                    mensaje.getContenido());
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+
+        return MessageDigest.isEqual(hmacEsperado, hmacRecibido);
     }
 
     private byte[] calcularHmac(
@@ -154,7 +154,6 @@ public final class AutenticacionLlaveCompartida {
             throws GeneralSecurityException {
 
         Mac mac = Mac.getInstance(ALGORITMO);
-
         mac.init(llaveCompartida);
 
         byte[] datos = prepararDatosParaHmac(
@@ -163,10 +162,9 @@ public final class AutenticacionLlaveCompartida {
                 fechaGeneracion,
                 identificadorMensaje,
                 contenido);
-
+        
         try {
             return mac.doFinal(datos);
-
         } finally {
             Arrays.fill(datos, (byte) 0);
         }
@@ -179,17 +177,13 @@ public final class AutenticacionLlaveCompartida {
             String identificadorMensaje,
             String contenido) {
 
-        ByteArrayOutputStream memoria =
-                new ByteArrayOutputStream();
+        ByteArrayOutputStream memoria = new ByteArrayOutputStream();
 
-        try (DataOutputStream salida =
-                new DataOutputStream(memoria)) {
+        try (DataOutputStream salida = new DataOutputStream(memoria)) {
 
             escribirCadena(salida, direccion);
             escribirCadena(salida, accessKeyId);
-
             salida.writeLong(fechaGeneracion);
-
             escribirCadena(salida, identificadorMensaje);
             escribirCadena(salida, contenido);
 
@@ -198,34 +192,36 @@ public final class AutenticacionLlaveCompartida {
             return memoria.toByteArray();
 
         } catch (IOException ex) {
-
             throw new IllegalStateException(
-                    "No fue posible preparar los datos "
-                    + "para calcular el HMAC.", ex);
+                    "No fue posible preparar los datos para el HMAC.",
+                    ex);
         }
     }
 
     private void escribirCadena(
-            DataOutputStream salida,
-            String contenido) throws IOException {
+            DataOutputStream salida, String contenido)
+            throws IOException {
 
-        byte[] datos = contenido.getBytes(
-                StandardCharsets.UTF_8);
+        if (!StandardCharsets.UTF_8.newEncoder().canEncode(contenido)) {
+            throw new IllegalArgumentException(
+                    "El contenido contiene caracteres Unicode inválidos.");
+        }
+
+        byte[] bytes = contenido.getBytes(StandardCharsets.UTF_8);
 
         try {
-            salida.writeInt(datos.length);
-            salida.write(datos);
-
+            salida.writeInt(bytes.length);
+            salida.write(bytes);
         } finally {
-            Arrays.fill(datos, (byte) 0);
+            Arrays.fill(bytes, (byte) 0);
         }
     }
 
     private SecretKeySpec obtenerLlaveCompartida() {
 
-        String valor = System.getenv(VARIABLE_ENTORNO_PSK);
+        String contenido = System.getenv(VARIABLE_ENTORNO_PSK);
 
-        if (valor == null || valor.isEmpty()) {
+        if (contenido == null || contenido.isEmpty()) {
             throw new IllegalStateException(
                     "La llave compartida no está configurada.");
         }
@@ -233,22 +229,18 @@ public final class AutenticacionLlaveCompartida {
         byte[] llave;
 
         try {
-            llave = Base64.getDecoder().decode(valor);
-
+            llave = Base64.getDecoder().decode(contenido);
         } catch (IllegalArgumentException ex) {
             throw new IllegalStateException(
-                    "La configuración de la llave compartida "
-                    + "no contiene Base64 válido.", ex);
+                    "La llave compartida tiene un formato inválido.", ex);
         }
 
         try {
             if (llave.length != TAMANO_LLAVE) {
                 throw new IllegalStateException(
-                        "La llave compartida debe tener 256 bits.");
+                        "La llave compartida debe tener exactamente 32 bytes.");
             }
-            
             return new SecretKeySpec(llave, ALGORITMO);
-
         } finally {
             Arrays.fill(llave, (byte) 0);
         }
@@ -256,13 +248,11 @@ public final class AutenticacionLlaveCompartida {
 
     private String generarIdentificadorMensaje() {
 
-        byte[] identificador =
-                new byte[TAMANO_IDENTIFICADOR];
+        byte[] identificador = new byte[TAMANO_IDENTIFICADOR];
 
         generadorAleatorio.nextBytes(identificador);
 
-        return Base64.getEncoder().encodeToString(
-                identificador);
+        return Base64.getEncoder().encodeToString(identificador);
     }
 
     private void validarDireccion(String direccion) {
@@ -271,7 +261,7 @@ public final class AutenticacionLlaveCompartida {
                 && !SERVIDOR_PROXY.equals(direccion)) {
 
             throw new IllegalArgumentException(
-                    "La dirección de comunicación no es válida.");
+                    "Dirección de comunicación inválida.");
         }
     }
 }
