@@ -34,24 +34,12 @@ public final class ManejadorProxy {
             AutenticacionLlaveCompartida autenticacion,
             ControlMensajesRepetidos controlMensajes) {
 
-        if (autenticacion == null || controlMensajes == null) {
-
-            throw new IllegalArgumentException(
-                    "Los componentes de seguridad son obligatorios.");
-        }
-
         this.autenticacion = autenticacion;
         this.controlMensajes = controlMensajes;
         this.gson = new GsonBuilder().serializeNulls().create();
     }
 
     public void atenderProxy(SSLSocket socket) {
-
-        if (socket == null) {
-
-            throw new IllegalArgumentException(
-                    "El socket es obligatorio.");
-        }
 
         try (SSLSocket conexion = socket) {
 

@@ -47,17 +47,6 @@ public final class ManejadorCliente {
             BitacoraProxy bitacora,
             SSLContext contextoTLS) {
 
-        if (cifradoHibrido == null
-                || autenticacion == null
-                || controlMensajes == null
-                || limitadorSolicitudes == null
-                || bitacora == null
-                || contextoTLS == null) {
-
-            throw new IllegalArgumentException(
-                    "Los componentes del proxy son obligatorios.");
-        }
-
         this.cifradoHibrido = cifradoHibrido;
         this.autenticacion = autenticacion;
         this.controlMensajes = controlMensajes;
@@ -68,10 +57,6 @@ public final class ManejadorCliente {
     }
 
     public void atenderCliente(Socket socket) {
-
-        if (socket == null) {
-            throw new IllegalArgumentException("El socket es obligatorio.");
-        }
 
         byte[] llaveAES = null;
         String direccionIp = "IP_NO_DISPONIBLE";

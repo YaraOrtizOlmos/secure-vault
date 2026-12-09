@@ -58,11 +58,6 @@ public final class BitacoraProxy {
     public void registrarEventoSeguridad(
             TipoEvento evento, String direccionIp) {
 
-        if (evento == null) {
-            throw new IllegalArgumentException(
-                    "El tipo de evento es obligatorio.");
-        }
-
         String ip = validarDireccionIp(direccionIp);
 
         String mensaje = ip

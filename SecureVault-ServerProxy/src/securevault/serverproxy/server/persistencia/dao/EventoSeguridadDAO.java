@@ -17,9 +17,7 @@ public final class EventoSeguridadDAO {
             String descripcion,
             TipoConexion tipoConexion) throws SQLException {
 
-        if (tipoEvento == null 
-                || tipoConexion == null
-                || descripcion == null 
+        if (descripcion == null
                 || descripcion.trim().isEmpty()
                 || descripcion.length() > 255) {
             throw new IllegalArgumentException(
