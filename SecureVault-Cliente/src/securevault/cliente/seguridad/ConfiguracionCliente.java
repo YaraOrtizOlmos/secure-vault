@@ -67,13 +67,13 @@ public class ConfiguracionCliente {
     public static byte[] obtenerBytesClavePrivadaUsuario(String nombreUsuario) 
             throws IOException {
         asegurarCarga();
-        Path directorioLlaves = obtenerRutaBase().resolve(
-                propiedades.getProperty("llaves.directorio"));
-        Path rutaClave = directorioLlaves.resolve(nombreUsuario 
-                + SUFIJO_CLAVE_PRIVADA);
+        String clavePublica = propiedades.getProperty("proxy.clave_publica");
 
-        // Se lee directo a byte[] para cumplir con Read-Once y 
-        // evitar que la clave pase por un String en el heap
+        if (clavePublica == null || clavePublica.trim().isEmpty()) {
+            throw new IOException("No se configuró la clave pública del proxy.");
+        }
+
+        Path rutaClave = obtenerRutaBase().resolve(clavePublica.trim()).normalize();
         return Files.readAllBytes(rutaClave);
     }
 }

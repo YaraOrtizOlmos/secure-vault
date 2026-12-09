@@ -103,17 +103,32 @@ public final class ClienteSocket {
         JsonObject objeto = obtenerObjetoJson(contenido);
         JsonElement exito = objeto.get("exito");
         JsonElement datos = objeto.get("datos");
-        if (!esCadenaValida(objeto.get("idSolicitud")) || !esCadenaValida(objeto.get("codigo"))
+
+        if (!esCadenaValida(objeto.get("idSolicitud"))
+                || !esCadenaValida(objeto.get("codigo"))
                 || !esCadenaValida(objeto.get("mensaje"))) {
             throw new JsonParseException("La respuesta está incompleta.");
         }
-        if (exito == null || !exito.isJsonPrimitive() || !exito.getAsJsonPrimitive().isBoolean()) {
+        if (exito == null
+                || !exito.isJsonPrimitive()
+                || !exito.getAsJsonPrimitive().isBoolean()) {
             throw new JsonParseException("El estado de la respuesta es inválido.");
         }
         if (datos == null || (!datos.isJsonNull() && !datos.isJsonObject())) {
             throw new JsonParseException("Los datos de la respuesta son inválidos.");
         }
-        return gson.fromJson(objeto, Respuesta.class);
+
+        JsonObject datosObjeto = datos.isJsonNull()
+                ? null
+                : datos.getAsJsonObject();
+
+        return new Respuesta(
+                objeto.get("idSolicitud").getAsString(),
+                exito.getAsBoolean(),
+                objeto.get("codigo").getAsString(),
+                objeto.get("mensaje").getAsString(),
+                datosObjeto
+        );
     }
 
     private JsonObject obtenerObjetoJson(String contenido) {
