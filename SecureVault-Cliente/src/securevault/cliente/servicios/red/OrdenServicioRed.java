@@ -1,9 +1,13 @@
 package securevault.cliente.servicios.red;
 
 import java.util.List;
+import securevault.cliente.excepciones.CredencialesInvalidasException;
 import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
+import securevault.cliente.excepciones.ErrorIntegridadException;
 import securevault.cliente.modelos.OrdenFinancieraDTO;
+import securevault.cliente.modelos.PreparacionEvaluacionDTO;
+import securevault.cliente.modelos.PreparacionOrdenDTO;
 import securevault.cliente.servicios.IOrdenServicio;
 
 /**
@@ -13,7 +17,12 @@ import securevault.cliente.servicios.IOrdenServicio;
 public class OrdenServicioRed implements IOrdenServicio {
 
     @Override
-    public void registrarOrden(OrdenFinancieraDTO orden, String tokenAcceso) throws ErrorBaseDatosException, ErrorConexionException {
+    public PreparacionOrdenDTO prepararRegistroOrden(String tokenAcceso) throws ErrorBaseDatosException, ErrorConexionException {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    @Override
+    public void registrarOrden(OrdenFinancieraDTO orden, String tokenAcceso) throws ErrorIntegridadException, ErrorBaseDatosException, ErrorConexionException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
@@ -28,7 +37,27 @@ public class OrdenServicioRed implements IOrdenServicio {
     }
 
     @Override
-    public void evaluarOrden(int idOrden, String decision, byte[] firmaAutorizador, String tokenAcceso) throws ErrorBaseDatosException, ErrorConexionException {
+    public OrdenFinancieraDTO consultarDetalleOrden(int idOrden, String tokenAcceso) throws ErrorBaseDatosException, ErrorConexionException {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    @Override
+    public String iniciarEvaluacionOrden(int idOrden, String decision, String tokenAcceso) throws ErrorIntegridadException, ErrorBaseDatosException, ErrorConexionException {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    @Override
+    public PreparacionEvaluacionDTO confirmarMfaEvaluacion(String idVerificacion, char[] codigo, String tokenAcceso) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    @Override
+    public String reenviarMfaEvaluacion(String idVerificacion, String tokenAcceso) throws ErrorBaseDatosException, ErrorConexionException {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    @Override
+    public void registrarEvaluacionOrden(int idOrden, String decision, long fechaEvaluacionEpochMillis, byte[] firmaAutorizador, String tokenAcceso) throws ErrorIntegridadException, ErrorBaseDatosException, ErrorConexionException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
@@ -36,5 +65,7 @@ public class OrdenServicioRed implements IOrdenServicio {
     public byte[] descargarDocumento(int idDocumento, String tokenAcceso) throws ErrorBaseDatosException, ErrorConexionException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
+
+   
     
 }
