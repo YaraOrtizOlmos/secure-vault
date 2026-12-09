@@ -23,6 +23,10 @@ public class OrdenFinancieraDTO {
     private byte[] firmaSolicitante;
     private byte[] firmaAutorizador;
     private List<DocumentoRespaldoDTO> documentos;
+    private int idSolicitante;
+    // Se guardan en milisegundos UTC independientes del texto de tabla para coincidir exactamente al firmar
+    private long fechaRegistroEpochMillis;
+    private long fechaEvaluacionEpochMillis;
 
     public OrdenFinancieraDTO() {
         this.documentos = new ArrayList<>();
@@ -67,6 +71,15 @@ public class OrdenFinancieraDTO {
     public List<DocumentoRespaldoDTO> getDocumentos() { return documentos; }
     public void setDocumentos(List<DocumentoRespaldoDTO> documentos) { this.documentos = documentos; }
 
+    public int getIdSolicitante() { return idSolicitante; }
+    public void setIdSolicitante(int idSolicitante) { this.idSolicitante = idSolicitante; }
+
+    public long getFechaRegistroEpochMillis() { return fechaRegistroEpochMillis; }
+    public void setFechaRegistroEpochMillis(long fechaRegistroEpochMillis) { this.fechaRegistroEpochMillis = fechaRegistroEpochMillis; }
+
+    public long getFechaEvaluacionEpochMillis() { return fechaEvaluacionEpochMillis; }
+    public void setFechaEvaluacionEpochMillis(long fechaEvaluacionEpochMillis) { this.fechaEvaluacionEpochMillis = fechaEvaluacionEpochMillis; }
+    
     // Getter derivado para mostrar el conteo en la columna "Documentos" de Mis solicitudes
     public String getResumenDocumentos() {
         int cantidad = (documentos == null) ? 0 : documentos.size();

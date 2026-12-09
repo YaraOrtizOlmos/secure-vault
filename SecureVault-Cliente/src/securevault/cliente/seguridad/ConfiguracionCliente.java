@@ -13,6 +13,7 @@ import java.util.Properties;
  */
 public class ConfiguracionCliente {
     
+    private static final String CARPETA_PRINCIPAL = "cliente";
     private static final String CARPETA_CONFIGURACION = "securevault-config";
     private static final String ARCHIVO_PROPIEDADES = "cliente.properties";
     private static final String SUFIJO_CLAVE_PRIVADA = "_private.der";
@@ -23,7 +24,10 @@ public class ConfiguracionCliente {
     }
 
     private static Path obtenerRutaBase() {
-        return Paths.get(System.getProperty("user.home"), CARPETA_CONFIGURACION);
+        return Paths.get(System.getProperty("user.home"), 
+                CARPETA_CONFIGURACION,
+                CARPETA_PRINCIPAL
+        ).toAbsolutePath().normalize();
     }
 
     private static void asegurarCarga() throws IOException {
