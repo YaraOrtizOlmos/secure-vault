@@ -59,14 +59,6 @@ public class ConfiguracionCliente {
 
     public static byte[] obtenerBytesClavePublicaProxy() throws IOException {
         asegurarCarga();
-        Path rutaClave = obtenerRutaBase().resolve(propiedades.getProperty(
-                "proxy.clave_publica"));
-        return Files.readAllBytes(rutaClave);
-    }
-
-    public static byte[] obtenerBytesClavePrivadaUsuario(String nombreUsuario) 
-            throws IOException {
-        asegurarCarga();
         String clavePublica = propiedades.getProperty("proxy.clave_publica");
 
         if (clavePublica == null || clavePublica.trim().isEmpty()) {
@@ -74,6 +66,23 @@ public class ConfiguracionCliente {
         }
 
         Path rutaClave = obtenerRutaBase().resolve(clavePublica.trim()).normalize();
+        return Files.readAllBytes(rutaClave);
+    }
+
+    public static byte[] obtenerBytesClavePrivadaUsuario(String nombreUsuario)
+            throws IOException {
+        asegurarCarga();
+        String directorio = propiedades.getProperty("llaves.directorio");
+
+        if (directorio == null || directorio.trim().isEmpty()) {
+            throw new IOException("No se configuró el directorio de llaves.");
+        }
+
+        Path directorioLlaves = obtenerRutaBase().resolve(directorio.trim()).normalize();
+        Path rutaClave = directorioLlaves.resolve(nombreUsuario + SUFIJO_CLAVE_PRIVADA);
+
+        // Se lee directo a byte[] para cumplir con Read-Once y
+        // evitar que la clave pase por un String en el heap
         return Files.readAllBytes(rutaClave);
     }
 }
