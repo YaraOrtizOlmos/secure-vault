@@ -23,6 +23,10 @@ public class OrdenFinancieraDTO {
     private byte[] firmaSolicitante;
     private byte[] firmaAutorizador;
     private List<DocumentoRespaldoDTO> documentos;
+    private int idSolicitante;
+    // Se guardan en milisegundos UTC independientes del texto de tabla para coincidir exactamente al firmar
+    private long fechaRegistroEpochMillis;
+    private long fechaEvaluacionEpochMillis;
 
     public OrdenFinancieraDTO() {
         this.documentos = new ArrayList<>();
