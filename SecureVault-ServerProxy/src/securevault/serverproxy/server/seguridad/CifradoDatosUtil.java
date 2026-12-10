@@ -1,6 +1,7 @@
 package securevault.serverproxy.server.seguridad;
 
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
@@ -23,6 +24,8 @@ public final class CifradoDatosUtil {
 
     private final SecretKeySpec llave;
     private final SecureRandom generadorAleatorio;
+
+    private static final String CONTEXTO_CIFRADO = "SECUREVAULT_DATOS_V1";
 
     public CifradoDatosUtil() {
         this.llave = obtenerLlave();
@@ -85,6 +88,17 @@ public final class CifradoDatosUtil {
                 datosCifrados.length - LONGITUD_IV);
     }
 
+    public String descifrarCampo(
+            String folio, String campo, byte[] datosCifrados)
+            throws GeneralSecurityException {
+
+        byte[] datos = descifrar(
+                datosCifrados,
+                construirContextoCampo(folio, campo));
+
+        return new String(datos, StandardCharsets.UTF_8);
+    }
+
     private SecretKeySpec obtenerLlave() {
 
         String valor = System.getenv(VARIABLE_LLAVE);
@@ -114,5 +128,22 @@ public final class CifradoDatosUtil {
         } finally {
             Arrays.fill(bytesLlave, (byte) 0);
         }
+    }
+
+    public static byte[] construirContextoCampo(String folio, String campo) {
+        String contexto = CONTEXTO_CIFRADO
+                + "|" + folio
+                + "|" + campo;
+
+        return contexto.getBytes(StandardCharsets.UTF_8);
+    }
+
+    public static byte[] construirContextoDocumento(String folio, int posicion) {
+        String contexto = CONTEXTO_CIFRADO
+                + "|" + folio
+                + "|DOCUMENTO"
+                + "|" + posicion;
+
+        return contexto.getBytes(StandardCharsets.UTF_8);
     }
 }

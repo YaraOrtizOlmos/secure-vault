@@ -44,31 +44,43 @@ public final class ServicioMFA {
         this.servicioCorreo = servicioCorreo;
     }
 
-    public ResultadoMFA solicitarCodigoVerificacion(int idUsuario,
-            Integer idOrden, OperacionCodigoVerificacion operacion) throws SQLException {
+    public ResultadoMFA solicitarCodigoVerificacion(
+            int idUsuario,
+            Integer idOrden,
+            OperacionCodigoVerificacion operacion)
+            throws SQLException {
 
-        boolean esInicioSesion = operacion == OperacionCodigoVerificacion.INICIO_SESION;
+        boolean esInicioSesion =
+                operacion == OperacionCodigoVerificacion.INICIO_SESION;
 
         if (operacion == null || esInicioSesion != (idOrden == null)) {
-            return ResultadoMFA.error(CodigosRespuesta.VERIFICACION_INVALIDA);
+            return ResultadoMFA.error(
+                    CodigosRespuesta.VERIFICACION_INVALIDA);
         }
 
         String correo = usuarioDAO.obtenerCorreoUsuarioActivo(idUsuario);
+
         if (correo == null) {
-            return ResultadoMFA.error(CodigosRespuesta.ACCESO_DENEGADO);
+            return ResultadoMFA.error(
+                    CodigosRespuesta.ACCESO_DENEGADO);
         }
 
         depurarVerificaciones(obtenerFechaActual());
 
         if (esInicioSesion) {
             cancelarInicioSesionPendiente(idUsuario);
+        } else if (existeVerificacionEvaluacion(idUsuario, idOrden)) {
+            return ResultadoMFA.error(
+                    CodigosRespuesta.VERIFICACION_INVALIDA);
         }
 
         if (verificacionesPendientes.size() >= MAXIMO_VERIFICACIONES) {
-            return ResultadoMFA.error(CodigosRespuesta.SERVICIO_NO_DISPONIBLE);
+            return ResultadoMFA.error(
+                    CodigosRespuesta.SERVICIO_NO_DISPONIBLE);
         }
 
-        return emitirCodigo(correo, idUsuario, idOrden, operacion, null, null);
+        return emitirCodigo(
+                correo, idUsuario, idOrden, operacion, null, null);
     }
 
     public ResultadoMFA verificarCodigo(String idVerificacion, char[] codigo,
@@ -558,6 +570,25 @@ public final class ServicioMFA {
                 invalidarCodigo(verificacion);
             }
         }
+    }
+
+    boolean estaVerificacionPendiente(String idVerificacion) {
+        return verificacionesPendientes.containsKey(idVerificacion);
+    }
+
+    private boolean existeVerificacionEvaluacion(int idUsuario, int idOrden) {
+        for (VerificacionPendiente verificacion
+                : verificacionesPendientes.values()) {
+            if (verificacion.idUsuario == idUsuario
+                    && Objects.equals(verificacion.idOrden, idOrden)
+                    && verificacion.operacion
+                    != OperacionCodigoVerificacion.INICIO_SESION) {
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void depurarVerificaciones(Instant fechaActual) throws SQLException {
