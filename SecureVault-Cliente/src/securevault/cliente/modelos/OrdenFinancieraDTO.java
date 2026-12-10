@@ -27,6 +27,7 @@ public class OrdenFinancieraDTO {
     // Se guardan en milisegundos UTC independientes del texto de tabla para coincidir exactamente al firmar
     private long fechaRegistroEpochMillis;
     private long fechaEvaluacionEpochMillis;
+    private int idAutorizador;
 
     public OrdenFinancieraDTO() {
         this.documentos = new ArrayList<>();
@@ -79,6 +80,10 @@ public class OrdenFinancieraDTO {
 
     public long getFechaEvaluacionEpochMillis() { return fechaEvaluacionEpochMillis; }
     public void setFechaEvaluacionEpochMillis(long fechaEvaluacionEpochMillis) { this.fechaEvaluacionEpochMillis = fechaEvaluacionEpochMillis; }
+    
+    public int getIdAutorizador() { return idAutorizador; }
+
+    public void setIdAutorizador(int idAutorizador) { this.idAutorizador = idAutorizador; }
     
     // Getter derivado para mostrar el conteo en la columna "Documentos" de Mis solicitudes
     public String getResumenDocumentos() {
