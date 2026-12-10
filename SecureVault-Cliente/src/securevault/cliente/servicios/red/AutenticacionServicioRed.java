@@ -7,6 +7,7 @@ package securevault.cliente.servicios.red;
 import securevault.cliente.excepciones.CredencialesInvalidasException;
 import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
+import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.UsuarioDTO;
 import securevault.cliente.servicios.IAutenticacionServicio;
 
@@ -17,25 +18,24 @@ import securevault.cliente.servicios.IAutenticacionServicio;
 public class AutenticacionServicioRed implements IAutenticacionServicio {
 
     @Override
-    public String validarCredenciales(String usuario, char[] contrasenia) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException {
+    public String validarCredenciales(String usuario, char[] contrasenia) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException, ErrorServicioException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
     @Override
-    public UsuarioDTO verificarCodigoMfa(String idVerificacion, char[] codigo) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException {
+    public UsuarioDTO verificarCodigoMfa(String idVerificacion, char[] codigo) throws CredencialesInvalidasException, ErrorBaseDatosException, ErrorConexionException, ErrorServicioException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
     @Override
-    public String reenviarCodigoMfa(String idVerificacion) throws ErrorBaseDatosException, ErrorConexionException {
+    public String reenviarCodigoMfa(String idVerificacion) throws ErrorBaseDatosException, ErrorConexionException, ErrorServicioException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
     @Override
-    public void cerrarSesion(String tokenAcceso) throws ErrorConexionException {
+    public void cerrarSesion(String tokenAcceso) throws ErrorConexionException, ErrorServicioException {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
-    
     
 }

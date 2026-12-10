@@ -1,5 +1,6 @@
 package securevault.cliente.controladores;
 
+import java.io.IOException;
 import java.util.Arrays;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -14,15 +15,18 @@ import javafx.util.Duration;
 import securevault.cliente.excepciones.CredencialesInvalidasException;
 import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
+import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.UsuarioDTO;
 import securevault.cliente.seguridad.CredencialReadOnce;
 import securevault.cliente.servicios.IAutenticacionServicio;
+import securevault.cliente.servicios.red.CodigosRespuesta;
+import securevault.cliente.utilidades.NavegadorVistas;
 import securevault.cliente.utilidades.UtilidadesFX;
 
 public class CodigoVerificacionController {
 
     private static final int LONGITUD_PIN = 6;
-    private static final int SEGUNDOS_ESPERA_REENVIO = 10;
+    private static final int SEGUNDOS_ESPERA_REENVIO = 60;
 
     @FXML
     private Label lblPin;
@@ -33,7 +37,7 @@ public class CodigoVerificacionController {
     @FXML
     private Label lblMensaje;
 
-    // Se almacena en char[] en lugar de String para poder limpiarlo en memoria (Read-Once)
+    // Se almacena en char[] en lugar de String para limpiarlo en memoria (Read-Once)
     private final char[] bufferPin = new char[LONGITUD_PIN];
     private int longitudActual = 0;
 
@@ -100,7 +104,7 @@ public class CodigoVerificacionController {
             return;
         }
 
-        // Se bloquea antes de enviar la petición para impedir doble clic o ráfagas (anti-DoS)
+        // Se bloquea antes de enviar para impedir doble clic o rafagas (anti-DoS)
         btnReenviar.setDisable(true);
 
         try {
@@ -111,6 +115,8 @@ public class CodigoVerificacionController {
             lblMensaje.setText(
                     "Se ha enviado un nuevo código de verificación.");
             iniciarTemporizadorReenvio();
+        } catch (ErrorServicioException e) {
+            manejarErrorMfa(e);
         } catch (ErrorBaseDatosException e) {
             btnReenviar.setDisable(false);
             UtilidadesFX.mostrarAlertaSimple(
@@ -148,6 +154,8 @@ public class CodigoVerificacionController {
                     codigoConsumido);
             verificado = true;
             cerrarVentana();
+        } catch (ErrorServicioException e) {
+            manejarErrorMfa(e);
         } catch (CredencialesInvalidasException e) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Código inválido",
@@ -251,5 +259,66 @@ public class CodigoVerificacionController {
         detenerTemporizador();
         Stage stage = (Stage) btnConfirmar.getScene().getWindow();
         stage.close();
+    }
+
+    private void manejarErrorMfa(ErrorServicioException ex) {
+        String codigo = ex.getCodigo();
+        if (NavegadorVistas.esCodigoTokenInvalido(codigo)) {
+            try {
+                cerrarVentana();
+                NavegadorVistas.cerrarSesionLocalYRegresar();
+            } catch (IOException ioEx) {
+                UtilidadesFX.mostrarAlertaSimple(
+                        "Error de interfaz",
+                        "No se pudo regresar a inicio de sesión.",
+                        Alert.AlertType.ERROR);
+            }
+            return;
+        }
+
+        if (CodigosRespuesta.CODIGO_INVALIDO.equals(codigo)
+                || CodigosRespuesta.CODIGO_EXPIRADO.equals(codigo)) {
+            UtilidadesFX.mostrarAlertaSimple(
+                    "Verificación MFA",
+                    ex.getMessage(),
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
+        if (CodigosRespuesta.LIMITE_INTENTOS_ALCANZADO.equals(codigo)) {
+            btnConfirmar.setDisable(true);
+            lblMensaje.setText(ex.getMessage());
+            return;
+        }
+
+        if (CodigosRespuesta.LIMITE_REENVIOS_ALCANZADO.equals(codigo)) {
+            btnReenviar.setDisable(true);
+            detenerTemporizador();
+            lblMensaje.setText(ex.getMessage());
+            return;
+        }
+
+        if (CodigosRespuesta.REENVIO_NO_DISPONIBLE.equals(codigo)
+                || CodigosRespuesta.ERROR_ENVIO_CODIGO.equals(codigo)) {
+            btnReenviar.setDisable(false);
+            lblMensaje.setText(ex.getMessage());
+            return;
+        }
+
+        if (CodigosRespuesta.VERIFICACION_INVALIDA.equals(codigo)) {
+            verificado = false;
+            usuarioAutenticado = null;
+            cerrarVentana();
+            UtilidadesFX.mostrarAlertaSimple(
+                    "Verificación inválida",
+                    ex.getMessage(),
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
+        UtilidadesFX.mostrarAlertaSimple(
+                "Error de verificación",
+                ex.getMessage(),
+                Alert.AlertType.ERROR);
     }
 }

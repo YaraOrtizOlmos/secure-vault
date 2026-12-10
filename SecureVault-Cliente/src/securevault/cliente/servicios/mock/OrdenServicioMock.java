@@ -33,6 +33,8 @@ public class OrdenServicioMock implements IOrdenServicio {
     private static final long VIGENCIA_MFA_MS = 180000L;
     private static final int MINIMO_DOCUMENTOS = 1;
     private static final int MAXIMO_DOCUMENTOS = 5;
+    private static final int ID_AUTORIZADOR_MOCK = 5;
+    private static final String NOMBRE_AUTORIZADOR_MOCK = "sebastianba01";
     private static final DateTimeFormatter FORMATO_FECHA =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
                     .withZone(ZoneId.systemDefault());
@@ -309,7 +311,8 @@ public class OrdenServicioMock implements IOrdenServicio {
         orden.setFechaEvaluacion(formatearFecha(fechaEvaluacionEpochMillis));
         orden.setFirmaAutorizador(
                 Arrays.copyOf(firmaAutorizador, firmaAutorizador.length));
-        orden.setNombreAutorizador("sebastianba01");
+        orden.setIdAutorizador(ID_AUTORIZADOR_MOCK);
+        orden.setNombreAutorizador(NOMBRE_AUTORIZADOR_MOCK);
     }
 
     @Override
@@ -368,7 +371,7 @@ public class OrdenServicioMock implements IOrdenServicio {
                 "Servicios Logísticos Veracruz S. de R.L.",
                 "Flete urgente de equipo de respaldo a sucursal.",
                 ESTADO_RECHAZADA,
-                "sebastianba01",
+                NOMBRE_AUTORIZADOR_MOCK,
                 "cotizacion_flete.pdf",
                 "PDF"));
 
@@ -380,7 +383,7 @@ public class OrdenServicioMock implements IOrdenServicio {
                 "Sistemas y Redes del Sureste S.A.",
                 "Adquisición de módulo HSM para entorno de pruebas.",
                 ESTADO_APROBADA,
-                "sebastianba01",
+                NOMBRE_AUTORIZADOR_MOCK,
                 "orden_compra_hsm.pdf",
                 "PDF"));
     }
@@ -415,6 +418,7 @@ public class OrdenServicioMock implements IOrdenServicio {
         if (fechaEvaluacionEpoch > 0) {
             orden.setFechaEvaluacionEpochMillis(fechaEvaluacionEpoch);
             orden.setFechaEvaluacion(formatearFecha(fechaEvaluacionEpoch));
+            orden.setIdAutorizador(ID_AUTORIZADOR_MOCK);
             orden.setNombreAutorizador(nombreAutorizador);
             orden.setFirmaAutorizador(
                     ("FIRMA_AUTO_" + folio).getBytes(StandardCharsets.UTF_8));
@@ -487,6 +491,7 @@ public class OrdenServicioMock implements IOrdenServicio {
         copia.setDescripcion(origen.getDescripcion());
         copia.setEstado(origen.getEstado());
         copia.setNombreSolicitante(origen.getNombreSolicitante());
+        copia.setIdAutorizador(origen.getIdAutorizador());
         copia.setNombreAutorizador(origen.getNombreAutorizador());
         copia.setIdSolicitante(origen.getIdSolicitante());
         copia.setFechaRegistroEpochMillis(origen.getFechaRegistroEpochMillis());

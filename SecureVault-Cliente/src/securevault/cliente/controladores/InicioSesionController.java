@@ -13,6 +13,7 @@ import javafx.stage.Stage;
 import securevault.cliente.excepciones.CredencialesInvalidasException;
 import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
+import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.UsuarioDTO;
 import securevault.cliente.seguridad.CredencialReadOnce;
 import securevault.cliente.seguridad.SesionUsuario;
@@ -30,8 +31,9 @@ public class InicioSesionController {
     @FXML
     private Label lblMensaje;
 
-    // En la Fase 5 solo se sustituye esta instancia por AutenticacionServicioRed
-    private final IAutenticacionServicio servicioAutenticacion = new AutenticacionServicioMock();
+    // En la Fase 5 se sustituye por AutenticacionServicioRed
+    private final IAutenticacionServicio servicioAutenticacion =
+            new AutenticacionServicioMock();
 
     @FXML
     private void iniciarSesion(ActionEvent event) {
@@ -48,27 +50,61 @@ public class InicioSesionController {
         txtContrasena.clear();
 
         char[] contrasenaConsumida = null;
-        try (CredencialReadOnce credencial = new CredencialReadOnce(caracteresContrasena)) {
+        try (CredencialReadOnce credencial =
+                new CredencialReadOnce(caracteresContrasena)) {
             Arrays.fill(caracteresContrasena, '\0');
             contrasenaConsumida = credencial.consumirCaracteres();
 
-            String idVerificacion = servicioAutenticacion.validarCredenciales(usuario, contrasenaConsumida);
+            String idVerificacion = servicioAutenticacion.validarCredenciales(
+                    usuario, contrasenaConsumida);
             procesarVerificacionMfa(idVerificacion);
 
+        } catch (ErrorServicioException e) {
+            manejarErrorServicioInicio(e);
         } catch (CredencialesInvalidasException e) {
-            UtilidadesFX.mostrarAlertaSimple("Credenciales incorrectas", e.getMessage(), Alert.AlertType.WARNING);
+            UtilidadesFX.mostrarAlertaSimple(
+                    "Credenciales incorrectas",
+                    e.getMessage(),
+                    Alert.AlertType.WARNING);
         } catch (ErrorBaseDatosException e) {
-            UtilidadesFX.mostrarAlertaSimple("Error de base de datos", e.getMessage(), Alert.AlertType.ERROR);
+            UtilidadesFX.mostrarAlertaSimple(
+                    "Error de base de datos",
+                    e.getMessage(),
+                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException e) {
-            UtilidadesFX.mostrarAlertaSimple("Error de conexión", e.getMessage(), Alert.AlertType.ERROR);
+            UtilidadesFX.mostrarAlertaSimple(
+                    "Error de conexión",
+                    e.getMessage(),
+                    Alert.AlertType.ERROR);
         } catch (IOException e) {
-            UtilidadesFX.mostrarAlertaSimple("Error de interfaz",
-                    "No se pudo cargar la pantalla solicitada.", Alert.AlertType.ERROR);
+            UtilidadesFX.mostrarAlertaSimple(
+                    "Error de interfaz",
+                    "No se pudo cargar la pantalla solicitada.",
+                    Alert.AlertType.ERROR);
         } finally {
             if (contrasenaConsumida != null) {
                 Arrays.fill(contrasenaConsumida, '\0');
             }
         }
+    }
+
+    private void manejarErrorServicioInicio(ErrorServicioException ex) {
+        if (NavegadorVistas.esCodigoTokenInvalido(ex.getCodigo())) {
+            try {
+                NavegadorVistas.cerrarSesionLocalYRegresar();
+            } catch (IOException ioEx) {
+                UtilidadesFX.mostrarAlertaSimple(
+                        "Error de interfaz",
+                        "No se pudo regresar a inicio de sesión.",
+                        Alert.AlertType.ERROR);
+            }
+            return;
+        }
+
+        UtilidadesFX.mostrarAlertaSimple(
+                "Error de autenticación",
+                ex.getMessage(),
+                Alert.AlertType.WARNING);
     }
 
     private boolean validarCampos(String usuario, char[] contrasena) {
@@ -87,15 +123,19 @@ public class InicioSesionController {
         return true;
     }
 
-    private void procesarVerificacionMfa(String idVerificacion) throws IOException {
+    private void procesarVerificacionMfa(String idVerificacion)
+            throws IOException {
         FXMLLoader loader = UtilidadesFX.cargarFXML("CodigoVerificacion");
-        Stage modal = NavegadorVistas.crearVentanaModal(loader, "SecureVault - Verificación MFA");
+        Stage modal = NavegadorVistas.crearVentanaModal(
+                loader, "SecureVault - Verificación MFA");
 
         CodigoVerificacionController controladorMfa = loader.getController();
-        controladorMfa.configurar(idVerificacion, "Verificar", servicioAutenticacion);
+        controladorMfa.configurar(
+                idVerificacion, "Verificar", servicioAutenticacion);
         modal.showAndWait();
 
-        if (controladorMfa.isVerificado() && controladorMfa.getUsuarioAutenticado() != null) {
+        if (controladorMfa.isVerificado()
+                && controladorMfa.getUsuarioAutenticado() != null) {
             UsuarioDTO usuario = controladorMfa.getUsuarioAutenticado();
             SesionUsuario.iniciarSesion(usuario);
             NavegadorVistas.irAPantallaPorRol(usuario.getRol());
