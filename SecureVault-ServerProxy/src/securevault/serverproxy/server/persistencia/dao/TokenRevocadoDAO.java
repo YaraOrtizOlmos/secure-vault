@@ -17,12 +17,23 @@ public final class TokenRevocadoDAO {
             byte[] tokenHash,
             Instant fechaExpiracion) throws SQLException {
 
+        try (Connection conexion =
+                ConexionBD.abrir(TipoConexion.AUTENTICACION)) {
+
+            return registrarTokenRevocado(
+                    conexion, idUsuario, tokenHash, fechaExpiracion);
+        }
+    }
+
+    public boolean registrarTokenRevocado(Connection conexion,
+            int idUsuario, byte[] tokenHash,
+            Instant fechaExpiracion) throws SQLException {
+
         String consulta = "INSERT INTO tokens_revocados "
                 + "(id_usuario, token_hash, fecha_revocacion, "
                 + "fecha_expiracion) VALUES (?, ?, UTC_TIMESTAMP(3), ?)";
 
-        try (Connection conexion = ConexionBD.abrir(TipoConexion.AUTENTICACION);
-                PreparedStatement ps = conexion.prepareStatement(consulta)) {
+        try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
 
             ps.setInt(1, idUsuario);
             ps.setBytes(2, tokenHash);

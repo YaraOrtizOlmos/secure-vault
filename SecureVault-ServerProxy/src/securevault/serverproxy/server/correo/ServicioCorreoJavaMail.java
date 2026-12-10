@@ -21,9 +21,6 @@ public final class ServicioCorreoJavaMail implements ServicioCorreo {
     private final ConfiguracionCorreo configuracion;
 
     public ServicioCorreoJavaMail(ConfiguracionCorreo configuracion) {
-        if (configuracion == null) {
-            throw new IllegalArgumentException("La configuración de correo es obligatoria.");
-        }
         this.configuracion = configuracion;
     }
 

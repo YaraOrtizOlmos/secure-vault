@@ -111,24 +111,106 @@ public final class UsuarioDAO {
     
     public String obtenerNombreCompletoUsuario(Connection conexion,
         int idUsuario) throws SQLException {
+        String nombreCompleto = null;
 
-    String nombreCompleto = null;
+        String consulta = "SELECT nombre_completo FROM usuarios "
+                + "WHERE id_usuario = ?";
 
-    String consulta = "SELECT nombre_completo FROM usuarios "
-            + "WHERE id_usuario = ?";
+        try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
 
-    try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
+            ps.setInt(1, idUsuario);
 
-        ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
 
-        try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    nombreCompleto = rs.getString("nombre_completo");
+                }
+            }
+        }
 
-            if (rs.next()) {
-                nombreCompleto = rs.getString("nombre_completo");
+        return nombreCompleto;
+    }
+    public boolean esUsuarioActivo(Connection conexion, int idUsuario) throws SQLException {
+        String sql = "SELECT id_usuario FROM usuarios "
+                + "WHERE id_usuario = ? AND estado = 1 FOR SHARE";
+
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setInt(1, idUsuario);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                return resultado.next();
             }
         }
     }
+    
+    public Rol obtenerRolUsuarioActivo(int idUsuario)
+            throws SQLException {
 
-    return nombreCompleto;
-}
+        Rol rol = null;
+
+        String consulta = "SELECT r.id_rol, r.descripcion "
+                + "FROM usuarios u "
+                + "INNER JOIN roles r ON u.id_rol = r.id_rol "
+                + "WHERE u.id_usuario = ? AND u.estado = 1";
+
+        try (Connection conexion = ConexionBD.abrir(TipoConexion.AUTENTICACION);
+                PreparedStatement ps = conexion.prepareStatement(consulta)) {
+
+            ps.setInt(1, idUsuario);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    rol = new Rol(
+                            rs.getInt("id_rol"),
+                            rs.getString("descripcion")
+                    );
+                }
+            }
+        }
+
+        return rol;
+    }
+    
+    public Usuario obtenerUsuarioActivoPorId(int idUsuario)
+        throws SQLException {
+
+        Usuario usuario = null;
+
+        String consulta = "SELECT u.id_usuario, u.id_rol, "
+                + "u.nombre_completo, u.nombre_usuario, "
+                + "u.correo, u.estado, r.descripcion "
+                + "FROM usuarios u "
+                + "INNER JOIN roles r ON r.id_rol = u.id_rol "
+                + "WHERE u.id_usuario = ? AND u.estado = 1";
+
+        try (Connection conexion = ConexionBD.abrir(TipoConexion.AUTENTICACION);
+                PreparedStatement ps = conexion.prepareStatement(consulta)) {
+
+            ps.setInt(1, idUsuario);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    Rol rol = new Rol(
+                            rs.getInt("id_rol"),
+                            rs.getString("descripcion")
+                    );
+
+                    usuario = new Usuario(
+                            rs.getInt("id_usuario"),
+                            rol,
+                            rs.getString("nombre_completo"),
+                            rs.getString("nombre_usuario"),
+                            null,
+                            rs.getString("correo"),
+                            rs.getBoolean("estado")
+                    );
+                }
+            }
+        }
+
+        return usuario;
+    }
 }

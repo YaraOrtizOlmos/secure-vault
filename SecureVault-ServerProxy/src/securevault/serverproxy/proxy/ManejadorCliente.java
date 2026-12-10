@@ -15,6 +15,7 @@ import java.util.Arrays;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
+import securevault.serverproxy.comunicacion.CodigosRespuesta;
 import securevault.serverproxy.comunicacion.ComunicacionTramas;
 import securevault.serverproxy.comunicacion.MensajeAutenticado;
 import securevault.serverproxy.comunicacion.MensajeCifrado;
@@ -47,17 +48,6 @@ public final class ManejadorCliente {
             BitacoraProxy bitacora,
             SSLContext contextoTLS) {
 
-        if (cifradoHibrido == null
-                || autenticacion == null
-                || controlMensajes == null
-                || limitadorSolicitudes == null
-                || bitacora == null
-                || contextoTLS == null) {
-
-            throw new IllegalArgumentException(
-                    "Los componentes del proxy son obligatorios.");
-        }
-
         this.cifradoHibrido = cifradoHibrido;
         this.autenticacion = autenticacion;
         this.controlMensajes = controlMensajes;
@@ -68,10 +58,6 @@ public final class ManejadorCliente {
     }
 
     public void atenderCliente(Socket socket) {
-
-        if (socket == null) {
-            throw new IllegalArgumentException("El socket es obligatorio.");
-        }
 
         byte[] llaveAES = null;
         String direccionIp = "IP_NO_DISPONIBLE";
@@ -412,7 +398,7 @@ public final class ManejadorCliente {
         Respuesta respuesta = new Respuesta(
                 idSolicitud,
                 false,
-                "ERROR_COMUNICACION",
+                CodigosRespuesta.ERROR_COMUNICACION,
                 "No fue posible completar la solicitud.",
                 null);
 

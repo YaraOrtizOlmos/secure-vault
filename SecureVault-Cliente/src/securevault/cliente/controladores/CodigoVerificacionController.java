@@ -158,13 +158,16 @@ public class CodigoVerificacionController {
             }
             limpiarBuffer();
             actualizarEtiquetaPin();
-            lblMensaje.setText(
-                    "Se ha enviado un nuevo código de verificación.");
+            btnConfirmar.setDisable(false);
+
+            lblMensaje.setText("Se ha enviado un nuevo código de verificación.");
+
             iniciarTemporizadorReenvio();
         } catch (ErrorServicioException e) {
             manejarErrorMfa(e);
         } catch (ErrorBaseDatosException e) {
             btnReenviar.setDisable(false);
+            
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de base de datos",
                     "No se pudo completar la operación. Error al consultar "
@@ -172,6 +175,7 @@ public class CodigoVerificacionController {
                     Alert.AlertType.ERROR);
         } catch (ErrorConexionException e) {
             btnReenviar.setDisable(false);
+            
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
                     "Error de conexión. Ocurrió un fallo de conexión al "

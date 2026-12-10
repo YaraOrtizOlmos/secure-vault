@@ -1,6 +1,7 @@
 package securevault.serverproxy.server.correo;
 
 import java.io.IOException;
+import java.util.Arrays;
 import securevault.serverproxy.server.modelos.OperacionCodigoVerificacion;
 
 public final class ServicioCorreoMemoria implements ServicioCorreo {
@@ -21,12 +22,18 @@ public final class ServicioCorreoMemoria implements ServicioCorreo {
 
         ServicioCorreoJavaMail.validarDestinatario(destinatario);
         ServicioCorreoJavaMail.validarCodigo(codigo);
+
         if (operacion == null) {
-            throw new IllegalArgumentException("La operación del código es obligatoria.");
+            throw new IllegalArgumentException(
+                    "La operación del código es obligatoria.");
         }
+
         if (fallar) {
             throw new IOException("Fallo simulado del envío de correo.");
         }
+
+        limpiarCodigo();
+
         ultimoDestinatario = destinatario;
         ultimoCodigo = codigo.clone();
         ultimaOperacion = operacion;
@@ -47,5 +54,12 @@ public final class ServicioCorreoMemoria implements ServicioCorreo {
 
     public int getEnvios() {
         return envios;
+    }
+
+    public void limpiarCodigo() {
+        if (ultimoCodigo != null) {
+            Arrays.fill(ultimoCodigo, '\0');
+            ultimoCodigo = null;
+        }
     }
 }
