@@ -7,6 +7,8 @@ import javafx.scene.Scene;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import securevault.cliente.SecureVaultCliente;
+import securevault.cliente.seguridad.SesionUsuario;
+import securevault.cliente.servicios.red.CodigosRespuesta;
 
 /**
  *
@@ -71,6 +73,17 @@ public class NavegadorVistas {
         modal.setScene(new Scene(raiz));
         modal.centerOnScreen();
         return modal;
+    }
+    
+    public static boolean esCodigoTokenInvalido(String codigo) {
+        return CodigosRespuesta.TOKEN_INVALIDO.equals(codigo)
+                || CodigosRespuesta.TOKEN_EXPIRADO.equals(codigo)
+                || CodigosRespuesta.TOKEN_REVOCADO.equals(codigo);
+    }
+
+    public static void cerrarSesionLocalYRegresar() throws IOException {
+        SesionUsuario.cerrarSesion();
+        irAInicioSesion();
     }
     
 }

@@ -30,6 +30,7 @@ import javafx.stage.Window;
 import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorIntegridadException;
+import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.DocumentoRespaldoDTO;
 import securevault.cliente.modelos.OrdenFinancieraDTO;
 import securevault.cliente.modelos.PreparacionOrdenDTO;
@@ -41,6 +42,7 @@ import securevault.cliente.servicios.IAutenticacionServicio;
 import securevault.cliente.servicios.IOrdenServicio;
 import securevault.cliente.servicios.mock.AutenticacionServicioMock;
 import securevault.cliente.servicios.mock.OrdenServicioMock;
+import securevault.cliente.servicios.red.CodigosRespuesta;
 import securevault.cliente.utilidades.NavegadorVistas;
 import securevault.cliente.utilidades.UtilidadesFX;
 
@@ -100,7 +102,7 @@ public class OperadorController {
     @FXML
     private TableColumn<OrdenFinancieraDTO, String> colEstado;
 
-    // En Fase 5 solo se sustituyen estas instancias por sus implementaciones Red
+    // En Fase 5 se sustituyen por sus implementaciones Red
     private final IOrdenServicio servicioOrden = new OrdenServicioMock();
     private final IAutenticacionServicio servicioAutenticacion =
             new AutenticacionServicioMock();
@@ -222,8 +224,9 @@ public class OperadorController {
                     Alert.AlertType.ERROR);
         }
     }
-    
-    private boolean esDocumentoDuplicado(String nombreArchivo, byte[] hashNuevo) {
+
+    private boolean esDocumentoDuplicado(
+            String nombreArchivo, byte[] hashNuevo) {
         for (DocumentoRespaldoDTO doc : documentosAdjuntos) {
             boolean mismoNombre = doc.getNombreArchivo() != null
                     && doc.getNombreArchivo().equalsIgnoreCase(nombreArchivo);
@@ -280,7 +283,7 @@ public class OperadorController {
         String tokenAcceso = usuarioActivo.getTokenAcceso();
 
         try {
-            // Se solicita folio y reloj oficiales al servidor antes de firmar
+            // Se solicita folio y reloj oficiales antes de firmar
             PreparacionOrdenDTO preparacion =
                     servicioOrden.prepararRegistroOrden(tokenAcceso);
 
@@ -313,6 +316,11 @@ public class OperadorController {
 
             limpiarCamposFormulario();
             cargarSolicitudes();
+        } catch (ErrorServicioException ex) {
+            manejarErrorCodigoServicio(
+                    ex,
+                    "No se pudo registrar la orden financiera. Intente "
+                    + "nuevamente.");
         } catch (ErrorIntegridadException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de integridad",
@@ -361,7 +369,7 @@ public class OperadorController {
             try {
                 servicioAutenticacion.cerrarSesion(
                         usuarioActivo.getTokenAcceso());
-            } catch (ErrorConexionException ex) {
+            } catch (ErrorConexionException | ErrorServicioException ex) {
                 UtilidadesFX.mostrarAlertaSimple(
                         "Aviso al cerrar sesión",
                         "No se pudo notificar el cierre al servidor; se "
@@ -436,6 +444,11 @@ public class OperadorController {
                     servicioOrden.consultarMisSolicitudes(
                             usuarioActivo.getTokenAcceso());
             solicitudes.setAll(lista);
+        } catch (ErrorServicioException ex) {
+            manejarErrorCodigoServicio(
+                    ex,
+                    "No se pudo consultar el estado de las solicitudes. "
+                    + "Intente nuevamente.");
         } catch (ErrorBaseDatosException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de base de datos",
@@ -573,5 +586,33 @@ public class OperadorController {
         documentosAdjuntos.clear();
         lblMensaje.setText("");
         actualizarContadorDocumentos();
+    }
+
+    private void manejarErrorCodigoServicio(
+            ErrorServicioException ex, String mensajeGenerico) {
+        if (NavegadorVistas.esCodigoTokenInvalido(ex.getCodigo())) {
+            try {
+                NavegadorVistas.cerrarSesionLocalYRegresar();
+            } catch (IOException ioEx) {
+                UtilidadesFX.mostrarAlertaSimple(
+                        "Error de interfaz",
+                        "No se pudo regresar a inicio de sesión.",
+                        Alert.AlertType.ERROR);
+            }
+            return;
+        }
+
+        if (CodigosRespuesta.ACCESO_DENEGADO.equals(ex.getCodigo())) {
+            UtilidadesFX.mostrarAlertaSimple(
+                    "Acceso denegado",
+                    ex.getMessage(),
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
+        UtilidadesFX.mostrarAlertaSimple(
+                "Error del servicio",
+                ex.getMessage() != null ? ex.getMessage() : mensajeGenerico,
+                Alert.AlertType.ERROR);
     }
 }
