@@ -16,9 +16,11 @@ import securevault.cliente.excepciones.CredencialesInvalidasException;
 import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorServicioException;
+import securevault.cliente.modelos.PreparacionEvaluacionDTO;
 import securevault.cliente.modelos.UsuarioDTO;
 import securevault.cliente.seguridad.CredencialReadOnce;
 import securevault.cliente.servicios.IAutenticacionServicio;
+import securevault.cliente.servicios.IOrdenServicio;
 import securevault.cliente.servicios.red.CodigosRespuesta;
 import securevault.cliente.utilidades.NavegadorVistas;
 import securevault.cliente.utilidades.UtilidadesFX;
@@ -43,7 +45,11 @@ public class CodigoVerificacionController {
 
     private String idVerificacion;
     private IAutenticacionServicio servicioAutenticacion;
+    private IOrdenServicio servicioOrden;
+    private String tokenEvaluacion;
     private UsuarioDTO usuarioAutenticado;
+    private PreparacionEvaluacionDTO preparacionEvaluacion;
+    private char[] codigoConfirmado;
     private boolean verificado = false;
 
     private Timeline temporizadorReenvio;
@@ -56,6 +62,30 @@ public class CodigoVerificacionController {
 
         this.idVerificacion = idVerificacion;
         this.servicioAutenticacion = servicioAutenticacion;
+        this.servicioOrden = null;
+        this.tokenEvaluacion = null;
+        this.usuarioAutenticado = null;
+        this.preparacionEvaluacion = null;
+        this.verificado = false;
+        this.btnConfirmar.setText(textoBotonConfirmar);
+        actualizarEtiquetaPin();
+        iniciarTemporizadorReenvio();
+        configurarLimpiezaAlCerrar();
+    }
+
+    public void configurarEvaluacion(
+            String idVerificacion,
+            String textoBotonConfirmar,
+            String tokenAcceso,
+            IOrdenServicio servicioOrden) {
+
+        this.idVerificacion = idVerificacion;
+        this.tokenEvaluacion = tokenAcceso;
+        this.servicioOrden = servicioOrden;
+        this.servicioAutenticacion = null;
+        this.usuarioAutenticado = null;
+        this.preparacionEvaluacion = null;
+        this.verificado = false;
         this.btnConfirmar.setText(textoBotonConfirmar);
         actualizarEtiquetaPin();
         iniciarTemporizadorReenvio();
@@ -66,8 +96,19 @@ public class CodigoVerificacionController {
         return usuarioAutenticado;
     }
 
+    public PreparacionEvaluacionDTO getPreparacionEvaluacion() {
+        return preparacionEvaluacion;
+    }
+
     public boolean isVerificado() {
         return verificado;
+    }
+
+    public char[] getCodigoConfirmado() {
+        if (codigoConfirmado == null) {
+            return null;
+        }
+        return Arrays.copyOf(codigoConfirmado, codigoConfirmado.length);
     }
 
     @FXML
@@ -108,8 +149,13 @@ public class CodigoVerificacionController {
         btnReenviar.setDisable(true);
 
         try {
-            idVerificacion = servicioAutenticacion.reenviarCodigoMfa(
-                    idVerificacion);
+            if (servicioOrden != null) {
+                idVerificacion = servicioOrden.reenviarMfaEvaluacion(
+                        idVerificacion, tokenEvaluacion);
+            } else {
+                idVerificacion = servicioAutenticacion.reenviarCodigoMfa(
+                        idVerificacion);
+            }
             limpiarBuffer();
             actualizarEtiquetaPin();
             lblMensaje.setText(
@@ -149,9 +195,22 @@ public class CodigoVerificacionController {
             actualizarEtiquetaPin();
             codigoConsumido = credencialPin.consumirCaracteres();
 
-            usuarioAutenticado = servicioAutenticacion.verificarCodigoMfa(
-                    idVerificacion,
-                    codigoConsumido);
+            if (servicioOrden != null) {
+                preparacionEvaluacion = servicioOrden.confirmarMfaEvaluacion(
+                        idVerificacion,
+                        codigoConsumido,
+                        tokenEvaluacion);
+            } else {
+                usuarioAutenticado = servicioAutenticacion.verificarCodigoMfa(
+                        idVerificacion,
+                        codigoConsumido);
+            }
+
+            if (codigoConfirmado != null) {
+                Arrays.fill(codigoConfirmado, '\0');
+            }
+            codigoConfirmado = Arrays.copyOf(
+                    codigoConsumido, codigoConsumido.length);
             verificado = true;
             cerrarVentana();
         } catch (ErrorServicioException e) {
@@ -185,6 +244,7 @@ public class CodigoVerificacionController {
         limpiarBuffer();
         verificado = false;
         usuarioAutenticado = null;
+        preparacionEvaluacion = null;
         cerrarVentana();
     }
 
@@ -233,7 +293,7 @@ public class CodigoVerificacionController {
                     && btnConfirmar.getScene().getWindow() != null) {
                 btnConfirmar.getScene().getWindow().setOnHidden(evento -> {
                     detenerTemporizador();
-                    limpiarBuffer();
+                    limpiarBufferSoloPin();
                 });
             }
         });
@@ -250,9 +310,18 @@ public class CodigoVerificacionController {
         lblPin.setText(mascara.toString());
     }
 
-    private void limpiarBuffer() {
+    private void limpiarBufferSoloPin() {
         Arrays.fill(bufferPin, '\0');
         longitudActual = 0;
+    }
+
+    private void limpiarBuffer() {
+        limpiarBufferSoloPin();
+        if (codigoConfirmado != null) {
+            Arrays.fill(codigoConfirmado, '\0');
+            codigoConfirmado = null;
+        }
+        preparacionEvaluacion = null;
     }
 
     private void cerrarVentana() {
@@ -308,6 +377,7 @@ public class CodigoVerificacionController {
         if (CodigosRespuesta.VERIFICACION_INVALIDA.equals(codigo)) {
             verificado = false;
             usuarioAutenticado = null;
+            preparacionEvaluacion = null;
             cerrarVentana();
             UtilidadesFX.mostrarAlertaSimple(
                     "Verificación inválida",

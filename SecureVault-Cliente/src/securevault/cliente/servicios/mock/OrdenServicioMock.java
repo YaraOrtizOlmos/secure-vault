@@ -26,9 +26,9 @@ import securevault.cliente.servicios.IOrdenServicio;
 
 public class OrdenServicioMock implements IOrdenServicio {
 
-    private static final String ESTADO_PENDIENTE = "Pendiente";
-    private static final String ESTADO_APROBADA = "Aprobada";
-    private static final String ESTADO_RECHAZADA = "Rechazada";
+    private static final String ESTADO_PENDIENTE = "PENDIENTE";
+    private static final String ESTADO_APROBADA = "APROBADA";
+    private static final String ESTADO_RECHAZADA = "RECHAZADA";
     private static final String CODIGO_MFA_PRUEBA = "123456";
     private static final long VIGENCIA_MFA_MS = 180000L;
     private static final int MINIMO_DOCUMENTOS = 1;
@@ -306,7 +306,7 @@ public class OrdenServicioMock implements IOrdenServicio {
                     "La firma digital del autorizador es obligatoria.");
         }
 
-        orden.setEstado(decision);
+        orden.setEstado(decision.toUpperCase());
         orden.setFechaEvaluacionEpochMillis(fechaEvaluacionEpochMillis);
         orden.setFechaEvaluacion(formatearFecha(fechaEvaluacionEpochMillis));
         orden.setFirmaAutorizador(
