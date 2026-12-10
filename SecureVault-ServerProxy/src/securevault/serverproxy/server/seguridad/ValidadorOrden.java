@@ -11,7 +11,11 @@ public final class ValidadorOrden {
 
     private static final int MAXIMO_DOCUMENTOS = 5;
     private static final int MAXIMO_BYTES_DOCUMENTO = 5 * 1024 * 1024;
+    private static final BigDecimal MONTO_MINIMO = new BigDecimal("1.00");
+    private static final BigDecimal MONTO_MAXIMO = new BigDecimal("9999999.00");
     private static final int MAXIMO_BYTES_MONTO = 100;
+    private static final int MAXIMO_CARACTERES_BENEFICIARIO = 150;
+    private static final int MAXIMO_CARACTERES_DESCRIPCION = 500;
     private static final int MAXIMO_BYTES_BENEFICIARIO = 996;
     private static final int MAXIMO_BYTES_DESCRIPCION = 65507;
     private static final int MAXIMO_CARACTERES_NOMBRE = 255;
@@ -26,8 +30,10 @@ public final class ValidadorOrden {
             String descripcion) {
 
         return esMontoValido(monto)
-                && esTextoValido(beneficiario, MAXIMO_BYTES_BENEFICIARIO)
-                && esTextoValido(descripcion, MAXIMO_BYTES_DESCRIPCION);
+                && esTextoValido(beneficiario, MAXIMO_CARACTERES_BENEFICIARIO,
+                        MAXIMO_BYTES_BENEFICIARIO)
+                && esTextoValido(descripcion, MAXIMO_CARACTERES_DESCRIPCION,
+                        MAXIMO_BYTES_DESCRIPCION);
     }
 
     public static boolean sonDocumentosValidos(List<DocumentoRespaldo> documentos) {
@@ -70,10 +76,11 @@ public final class ValidadorOrden {
 
     private static boolean esMontoValido(BigDecimal monto) {
         if (monto == null
-                || monto.signum() <= 0
                 || monto.precision() > MAXIMO_BYTES_MONTO
                 || monto.scale() < -MAXIMO_BYTES_MONTO
-                || monto.scale() > MAXIMO_BYTES_MONTO) {
+                || monto.scale() > MAXIMO_BYTES_MONTO
+                || monto.compareTo(MONTO_MINIMO) < 0
+                || monto.compareTo(MONTO_MAXIMO) > 0) {
             return false;
         }
 
@@ -86,9 +93,11 @@ public final class ValidadorOrden {
         }
     }
 
-    private static boolean esTextoValido(String texto, int maximoBytes) {
+    private static boolean esTextoValido(
+            String texto, int maximoCaracteres, int maximoBytes) {
         return texto != null
                 && !texto.trim().isEmpty()
+                && texto.codePointCount(0, texto.length()) <= maximoCaracteres
                 && texto.getBytes(StandardCharsets.UTF_8).length <= maximoBytes;
     }
 
