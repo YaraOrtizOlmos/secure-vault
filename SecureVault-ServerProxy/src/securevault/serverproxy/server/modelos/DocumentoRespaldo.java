@@ -20,9 +20,17 @@ public final class DocumentoRespaldo {
         this.idOrden = idOrden;
         this.nombreArchivo = nombreArchivo;
         this.archivo = archivo == null ? null : archivo.clone();
-        this.hashDocumento = hashDocumento == null
-                ? null : hashDocumento.clone();
+        this.hashDocumento = hashDocumento == null ? null : hashDocumento.clone();
         this.posicion = posicion;
+    }
+
+    public DocumentoRespaldo(
+            String nombreArchivo,
+            byte[] archivo,
+            byte[] hashDocumento,
+            int posicion) {
+
+        this(0, 0, nombreArchivo, archivo,hashDocumento, posicion);
     }
 
     public int getIdDocumento() {

@@ -162,10 +162,21 @@ public final class OrdenDAO {
     public Orden obtenerOrdenPendiente(Connection conexion,
             int idOrden) throws SQLException {
 
+        return obtenerOrdenPendiente(conexion, idOrden, false);
+    }
+
+    public Orden obtenerOrdenPendienteParaEvaluacion(Connection conexion,
+            int idOrden) throws SQLException {
+        return obtenerOrdenPendiente(conexion, idOrden, true);
+    }
+
+    private Orden obtenerOrdenPendiente(Connection conexion, int idOrden,
+            boolean bloquear) throws SQLException {
         Orden orden = null;
 
         String consulta = "SELECT * FROM ordenes "
-                + "WHERE id_orden = ? AND estado = 'PENDIENTE'";
+                + "WHERE id_orden = ? AND estado = 'PENDIENTE'"
+                + (bloquear ? " FOR UPDATE" : "");
 
         try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
 
@@ -284,6 +295,63 @@ public final class OrdenDAO {
                 rs.getBytes("firma_solicitante"),
                 rs.getBytes("firma_autorizador")
         );
+    }
+
+    public boolean existeFolio(String folio) throws SQLException {
+        String consulta = "SELECT 1 FROM ordenes "
+                + "WHERE folio = ? LIMIT 1";
+
+        try (Connection conexion = ConexionBD.abrir(
+                TipoConexion.SOLICITANTE);
+                PreparedStatement ps = conexion.prepareStatement(consulta)) {
+
+            ps.setString(1, folio);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public Orden obtenerOrdenAutorizada(
+            Connection conexion,
+            int idUsuario,
+            int idOrden,
+            TipoConexion tipoConexion) throws SQLException {
+
+        String filtro;
+
+        switch (tipoConexion) {
+            case SOLICITANTE:
+                filtro = "id_solicitante = ?";
+                break;
+
+            case AUTORIZADOR:
+                filtro = "(estado = 'PENDIENTE' "
+                        + "OR id_autorizador = ?) "
+                        + "AND id_solicitante <> ?";
+                break;
+
+            default:
+                throw new IllegalArgumentException(
+                        "Tipo de conexión no permitido.");
+        }
+
+        String consulta = "SELECT * FROM ordenes "
+                + "WHERE id_orden = ? AND " + filtro;
+
+        try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
+            ps.setInt(1, idOrden);
+            ps.setInt(2, idUsuario);
+
+            if (tipoConexion == TipoConexion.AUTORIZADOR) {
+                ps.setInt(3, idUsuario);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? construirOrden(rs) : null;
+            }
+        }
     }
 
     private Calendar obtenerCalendarioUTC() {

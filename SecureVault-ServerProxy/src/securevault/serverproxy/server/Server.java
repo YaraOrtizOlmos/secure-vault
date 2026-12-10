@@ -15,10 +15,16 @@ import securevault.serverproxy.seguridad.ControlMensajesRepetidos;
 import securevault.serverproxy.server.correo.ConfiguracionCorreo;
 import securevault.serverproxy.server.correo.ServicioCorreo;
 import securevault.serverproxy.server.correo.ServicioCorreoJavaMail;
+import securevault.serverproxy.server.seguridad.CifradoDatosUtil;
 import securevault.serverproxy.server.seguridad.JwtUtil;
 import securevault.serverproxy.server.servicios.ServicioAutenticacion;
+import securevault.serverproxy.server.servicios.ServicioAuditoria;
 import securevault.serverproxy.server.servicios.ServicioAutorizacion;
+import securevault.serverproxy.server.servicios.ServicioConsultaOrden;
+import securevault.serverproxy.server.servicios.ServicioEvaluacionOrden;
+import securevault.serverproxy.server.servicios.ServicioIntegridadOrden;
 import securevault.serverproxy.server.servicios.ServicioMFA;
+import securevault.serverproxy.server.servicios.ServicioOrden;
 
 public final class Server {
 
@@ -69,11 +75,9 @@ public final class Server {
         SSLContext contextoTLS = ConfiguracionTLS.crearContextoTLSServidor();
 
         AutenticacionLlaveCompartida autenticacion =
-                new AutenticacionLlaveCompartida(
-                        ConfiguracionServidor.getAccessKeyId());
+                new AutenticacionLlaveCompartida(ConfiguracionServidor.getAccessKeyId());
 
-        ControlMensajesRepetidos controlMensajes =
-                new ControlMensajesRepetidos();
+        ControlMensajesRepetidos controlMensajes = new ControlMensajesRepetidos();
 
         ConfiguracionCorreo configuracionCorreo = ConfiguracionCorreo.cargar();
 
@@ -87,13 +91,33 @@ public final class Server {
 
         ServicioAutorizacion servicioAutorizacion = new ServicioAutorizacion(jwtUtil);
 
+        CifradoDatosUtil cifradoDatos = new CifradoDatosUtil();
+
+        ServicioOrden servicioOrden = new ServicioOrden(cifradoDatos);
+
+        ServicioConsultaOrden servicioConsultaOrden =
+                new ServicioConsultaOrden(cifradoDatos);
+
+        ServicioIntegridadOrden servicioIntegridadOrden =
+                new ServicioIntegridadOrden(servicioConsultaOrden);
+
+        ServicioEvaluacionOrden servicioEvaluacionOrden =
+            new ServicioEvaluacionOrden(servicioMFA, servicioIntegridadOrden);
+
+        ServicioAuditoria servicioAuditoria =
+                new ServicioAuditoria(servicioIntegridadOrden);
+
         ManejadorProxy manejador = new ManejadorProxy(
                 autenticacion,
                 controlMensajes,
                 servicioAutenticacion,
                 servicioMFA,
                 jwtUtil,
-                servicioAutorizacion);
+                servicioAutorizacion,
+                servicioOrden,
+                servicioConsultaOrden,
+                servicioEvaluacionOrden,
+                servicioAuditoria);
 
         try (SSLServerSocket socketServidor = crearSocketEscuchaTLS(contextoTLS)) {
             LOGGER.info(
