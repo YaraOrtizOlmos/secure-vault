@@ -27,7 +27,7 @@
          </children>
       </HBox>
       <Button fx:id="btnReenviar" disable="true" mnemonicParsing="false" onAction="#reenviar" text="Reenviar (03:00)" />
-      <Label alignment="CENTER" maxWidth="1.7976931348623157E308" minHeight="-Infinity" text="Si no recibes el código en 3 minutos, selecciona reenviar" textAlignment="CENTER" wrapText="true" />
+      <Label alignment="CENTER" maxWidth="1.7976931348623157E308" minHeight="-Infinity" text="Si no recibes el código en 1 minuto, selecciona reenviar" textAlignment="CENTER" wrapText="true" />
       <GridPane alignment="CENTER" hgap="8.0" vgap="8.0">
          <columnConstraints>
             <ColumnConstraints halignment="CENTER" prefWidth="80.0" />
