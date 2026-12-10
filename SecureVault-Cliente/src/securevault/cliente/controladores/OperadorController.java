@@ -40,7 +40,7 @@ import securevault.cliente.seguridad.FirmaDigitalUtil;
 import securevault.cliente.seguridad.SesionUsuario;
 import securevault.cliente.servicios.IAutenticacionServicio;
 import securevault.cliente.servicios.IOrdenServicio;
-import securevault.cliente.servicios.mock.AutenticacionServicioMock;
+import securevault.cliente.servicios.red.AutenticacionServicioRed;
 import securevault.cliente.servicios.mock.OrdenServicioMock;
 import securevault.cliente.servicios.red.CodigosRespuesta;
 import securevault.cliente.utilidades.NavegadorVistas;
@@ -105,7 +105,7 @@ public class OperadorController {
     // En Fase 5 se sustituyen por sus implementaciones Red
     private final IOrdenServicio servicioOrden = new OrdenServicioMock();
     private final IAutenticacionServicio servicioAutenticacion =
-            new AutenticacionServicioMock();
+            new AutenticacionServicioRed();
 
     private final ObservableList<DocumentoRespaldoDTO> documentosAdjuntos =
             FXCollections.observableArrayList();

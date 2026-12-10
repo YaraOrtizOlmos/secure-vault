@@ -18,7 +18,7 @@ import securevault.cliente.modelos.UsuarioDTO;
 import securevault.cliente.seguridad.CredencialReadOnce;
 import securevault.cliente.seguridad.SesionUsuario;
 import securevault.cliente.servicios.IAutenticacionServicio;
-import securevault.cliente.servicios.mock.AutenticacionServicioMock;
+import securevault.cliente.servicios.red.AutenticacionServicioRed;
 import securevault.cliente.utilidades.NavegadorVistas;
 import securevault.cliente.utilidades.UtilidadesFX;
 
@@ -33,7 +33,7 @@ public class InicioSesionController {
 
     // En la Fase 5 se sustituye por AutenticacionServicioRed
     private final IAutenticacionServicio servicioAutenticacion =
-            new AutenticacionServicioMock();
+            new AutenticacionServicioRed();
 
     @FXML
     private void iniciarSesion(ActionEvent event) {
