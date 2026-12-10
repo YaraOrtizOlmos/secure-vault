@@ -20,14 +20,13 @@ public final class CodigoVerificacionDAO {
             int idUsuario,
             Integer idOrden,
             OperacionCodigoVerificacion operacion,
-            byte[] codigoHash,
-            int vigenciaSegundos) throws SQLException {
+            byte[] codigoHash) throws SQLException {
 
         String consulta = "INSERT INTO codigos "
                 + "(id_usuario, id_orden, operacion, codigo_hash, "
                 + "fecha_generacion, fecha_expiracion) "
                 + "VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3), "
-                + "DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? SECOND))";
+                + "DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 3 MINUTE))";
 
         try (PreparedStatement ps = conexion.prepareStatement(
                 consulta, Statement.RETURN_GENERATED_KEYS)) {
@@ -36,7 +35,6 @@ public final class CodigoVerificacionDAO {
             asignarIdOrden(ps, 2, idOrden);
             ps.setString(3, operacion.name());
             ps.setBytes(4, codigoHash);
-            ps.setInt(5, vigenciaSegundos);
 
             if (ps.executeUpdate() != 1) {
                 throw new SQLException("No se pudo registrar el código.");

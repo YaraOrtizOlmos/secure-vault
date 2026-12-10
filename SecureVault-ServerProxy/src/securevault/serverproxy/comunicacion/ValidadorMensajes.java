@@ -115,7 +115,7 @@ public final class ValidadorMensajes {
                 datos);
     }
 
-    private static JsonObject obtenerObjetoJson(String contenido) {
+    public static JsonObject obtenerObjetoJson(String contenido) {
 
         if (contenido == null || contenido.isEmpty()) {
 
