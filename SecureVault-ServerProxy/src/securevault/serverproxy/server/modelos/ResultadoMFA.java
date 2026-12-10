@@ -1,23 +1,10 @@
 package securevault.serverproxy.server.modelos;
 
+import securevault.serverproxy.comunicacion.CodigosRespuesta;
+
 public final class ResultadoMFA {
 
-    public enum Codigo {
-        MFA_REQUERIDO,
-        CODIGO_VERIFICADO,
-        CODIGO_REENVIADO,
-        VERIFICACION_INVALIDA,
-        CODIGO_INVALIDO,
-        CODIGO_EXPIRADO,
-        LIMITE_INTENTOS_ALCANZADO,
-        LIMITE_REENVIOS_ALCANZADO,
-        REENVIO_NO_DISPONIBLE,
-        ERROR_ENVIO_CODIGO,
-        ACCESO_DENEGADO,
-        SERVICIO_NO_DISPONIBLE
-    }
-
-    private final Codigo codigo;
+    private final String codigo;
     private final String idVerificacion;
     private final Integer idUsuario;
     private final Integer idOrden;
@@ -25,7 +12,7 @@ public final class ResultadoMFA {
     private final int vigenciaSegundos;
 
     private ResultadoMFA(
-            Codigo codigo,
+            String codigo,
             String idVerificacion,
             Integer idUsuario,
             Integer idOrden,
@@ -40,13 +27,13 @@ public final class ResultadoMFA {
         this.vigenciaSegundos = vigenciaSegundos;
     }
 
-    public static ResultadoMFA error(Codigo codigo) {
+    public static ResultadoMFA error(String codigo) {
         return new ResultadoMFA(
                 codigo, null, null, null, null, 0);
     }
 
     public static ResultadoMFA codigoEnviado(
-            Codigo codigo,
+            String codigo,
             String idVerificacion,
             int vigenciaSegundos) {
 
@@ -65,7 +52,7 @@ public final class ResultadoMFA {
             OperacionCodigoVerificacion operacion) {
 
         return new ResultadoMFA(
-                Codigo.CODIGO_VERIFICADO,
+                CodigosRespuesta.CODIGO_VERIFICADO,
                 null,
                 idUsuario,
                 idOrden,
@@ -73,7 +60,7 @@ public final class ResultadoMFA {
                 0);
     }
 
-    public Codigo getCodigo() {
+    public String getCodigo() {
         return codigo;
     }
 

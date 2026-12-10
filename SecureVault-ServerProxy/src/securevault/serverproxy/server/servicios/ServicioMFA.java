@@ -10,12 +10,12 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
+import securevault.serverproxy.comunicacion.CodigosRespuesta;
 import securevault.serverproxy.server.correo.ServicioCorreo;
 import securevault.serverproxy.server.modelos.CodigoVerificacion;
 import securevault.serverproxy.server.modelos.EstadoCodigoVerificacion;
 import securevault.serverproxy.server.modelos.OperacionCodigoVerificacion;
 import securevault.serverproxy.server.modelos.ResultadoMFA;
-import securevault.serverproxy.server.modelos.ResultadoMFA.Codigo;
 import securevault.serverproxy.server.modelos.TipoEventoSeguridad;
 import securevault.serverproxy.server.persistencia.ConexionBD;
 import securevault.serverproxy.server.persistencia.TipoConexion;
@@ -50,12 +50,12 @@ public final class ServicioMFA {
         boolean esInicioSesion = operacion == OperacionCodigoVerificacion.INICIO_SESION;
 
         if (operacion == null || esInicioSesion != (idOrden == null)) {
-            return ResultadoMFA.error(Codigo.VERIFICACION_INVALIDA);
+            return ResultadoMFA.error(CodigosRespuesta.VERIFICACION_INVALIDA);
         }
 
         String correo = usuarioDAO.obtenerCorreoUsuarioActivo(idUsuario);
         if (correo == null) {
-            return ResultadoMFA.error(Codigo.ACCESO_DENEGADO);
+            return ResultadoMFA.error(CodigosRespuesta.ACCESO_DENEGADO);
         }
 
         depurarVerificaciones(obtenerFechaActual());
@@ -65,7 +65,7 @@ public final class ServicioMFA {
         }
 
         if (verificacionesPendientes.size() >= MAXIMO_VERIFICACIONES) {
-            return ResultadoMFA.error(Codigo.SERVICIO_NO_DISPONIBLE);
+            return ResultadoMFA.error(CodigosRespuesta.SERVICIO_NO_DISPONIBLE);
         }
 
         return emitirCodigo(correo, idUsuario, idOrden, operacion, null, null);
@@ -79,28 +79,28 @@ public final class ServicioMFA {
             VerificacionPendiente verificacion = verificacionesPendientes.get(idVerificacion);
 
             if (!esContextoValido(verificacion, idUsuario, idOrden, operacion)) {
-                return registrarFallo(null, Codigo.VERIFICACION_INVALIDA);
+                return registrarFallo(null, CodigosRespuesta.VERIFICACION_INVALIDA);
             }
 
             try {
-                Codigo resultado = verificarCodigoRegistrado(verificacion, codigo);
+                String resultado = verificarCodigoRegistrado(verificacion, codigo);
 
                 switch (resultado) {
-                    case CODIGO_VERIFICADO:
+                    case CodigosRespuesta.CODIGO_VERIFICADO:
                         verificacionesPendientes.remove(idVerificacion);
                         return ResultadoMFA.codigoVerificado(verificacion.idUsuario,
                                 verificacion.idOrden, verificacion.operacion);
 
-                    case CODIGO_EXPIRADO:
+                    case CodigosRespuesta.CODIGO_EXPIRADO:
                         if (haExpiradoVerificacion(verificacion, obtenerFechaActual())) {
                             verificacionesPendientes.remove(idVerificacion);
                         }
                         break;
 
-                    case CODIGO_INVALIDO:
+                    case CodigosRespuesta.CODIGO_INVALIDO:
                         break;
 
-                    case ACCESO_DENEGADO:
+                    case CodigosRespuesta.ACCESO_DENEGADO:
                         verificacionesPendientes.remove(idVerificacion);
                         return ResultadoMFA.error(resultado);
 
@@ -128,7 +128,7 @@ public final class ServicioMFA {
         VerificacionPendiente verificacion = verificacionesPendientes.get(idVerificacion);
 
         if (!esContextoValido(verificacion, idUsuario, idOrden, operacion)) {
-            return registrarFallo(null, Codigo.VERIFICACION_INVALIDA);
+            return registrarFallo(null, CodigosRespuesta.VERIFICACION_INVALIDA);
         }
 
         String correo;
@@ -138,22 +138,22 @@ public final class ServicioMFA {
 
             if (haExpiradoVerificacion(verificacion, fechaActual)) {
                 cancelarVerificacion(idVerificacion, verificacion);
-                return registrarFallo(verificacion, Codigo.CODIGO_EXPIRADO);
+                return registrarFallo(verificacion, CodigosRespuesta.CODIGO_EXPIRADO);
             }
 
             if (verificacion.reenvios >= MAXIMO_REENVIOS) {
-                return ResultadoMFA.error(Codigo.LIMITE_REENVIOS_ALCANZADO);
+                return ResultadoMFA.error(CodigosRespuesta.LIMITE_REENVIOS_ALCANZADO);
             }
 
             if (!puedeReenviar(verificacion, fechaActual)) {
-                return ResultadoMFA.error(Codigo.REENVIO_NO_DISPONIBLE);
+                return ResultadoMFA.error(CodigosRespuesta.REENVIO_NO_DISPONIBLE);
             }
 
             correo = usuarioDAO.obtenerCorreoUsuarioActivo(verificacion.idUsuario);
 
             if (correo == null) {
                 cancelarVerificacion(idVerificacion, verificacion);
-                return ResultadoMFA.error(Codigo.ACCESO_DENEGADO);
+                return ResultadoMFA.error(CodigosRespuesta.ACCESO_DENEGADO);
             }
         } catch (SQLException | RuntimeException e) {
             verificacionesPendientes.remove(idVerificacion);
@@ -170,8 +170,8 @@ public final class ServicioMFA {
             String idAnterior, VerificacionPendiente anterior) throws SQLException {
 
         char[] codigo = codigoUtil.generarCodigo();
-        Codigo resultado = anterior == null
-                ? Codigo.MFA_REQUERIDO : Codigo.CODIGO_REENVIADO;
+        String resultado = anterior == null
+                ? CodigosRespuesta.MFA_REQUERIDO : CodigosRespuesta.CODIGO_REENVIADO;
 
         try {
             VerificacionPendiente nueva = null;
@@ -187,15 +187,15 @@ public final class ServicioMFA {
                         fechaActual = codigoDAO.obtenerFechaActualBD(conexion);
                         resultado = comprobarReenvio(registro, anterior, fechaActual);
 
-                        if (resultado != Codigo.REENVIO_NO_DISPONIBLE) {
+                        if (!CodigosRespuesta.REENVIO_NO_DISPONIBLE.equals(resultado)) {
                             invalidarCodigo(conexion, registro);
                         }
                     } else {
                         fechaActual = codigoDAO.obtenerFechaActualBD(conexion);
                     }
 
-                    if (resultado == Codigo.MFA_REQUERIDO
-                            || resultado == Codigo.CODIGO_REENVIADO) {
+                    if (CodigosRespuesta.MFA_REQUERIDO.equals(resultado)
+                            || CodigosRespuesta.CODIGO_REENVIADO.equals(resultado)) {
 
                         int idCodigo = registrarCodigo(conexion, idUsuario,
                                 idOrden, operacion, codigo);
@@ -227,7 +227,7 @@ public final class ServicioMFA {
                 throw e;
             }
 
-            if (resultado == Codigo.REENVIO_NO_DISPONIBLE) {
+            if (CodigosRespuesta.REENVIO_NO_DISPONIBLE.equals(resultado)) {
                 return ResultadoMFA.error(resultado);
             }
 
@@ -245,7 +245,7 @@ public final class ServicioMFA {
         }
     }
 
-    private Codigo verificarCodigoRegistrado(VerificacionPendiente verificacion,
+    private String verificarCodigoRegistrado(VerificacionPendiente verificacion,
             char[] codigo) throws SQLException {
 
         try (Connection conexion = ConexionBD.abrir(TipoConexion.AUTENTICACION)) {
@@ -256,9 +256,9 @@ public final class ServicioMFA {
                 CodigoVerificacion registro = obtenerCodigo(conexion, verificacion);
                 Instant fechaActual = codigoDAO.obtenerFechaActualBD(conexion);
 
-                Codigo resultado = usuarioActivo
+                String resultado = usuarioActivo
                         ? comprobarCodigo(registro, verificacion, fechaActual)
-                        : Codigo.ACCESO_DENEGADO;
+                        : CodigosRespuesta.ACCESO_DENEGADO;
 
                 if (resultado == null) {
                     resultado = procesarIntento(conexion, registro, verificacion, codigo);
@@ -275,44 +275,44 @@ public final class ServicioMFA {
         }
     }
 
-    private Codigo comprobarCodigo(CodigoVerificacion registro,
+    private String comprobarCodigo(CodigoVerificacion registro,
             VerificacionPendiente verificacion, Instant fechaActual) {
 
         if (registro == null) {
-            return Codigo.VERIFICACION_INVALIDA;
+            return CodigosRespuesta.VERIFICACION_INVALIDA;
         }
 
         if (haExpiradoVerificacion(verificacion, fechaActual)) {
-            return Codigo.CODIGO_EXPIRADO;
+            return CodigosRespuesta.CODIGO_EXPIRADO;
         }
 
         switch (registro.getEstado()) {
             case VENCIDO:
-                return Codigo.CODIGO_EXPIRADO;
+                return CodigosRespuesta.CODIGO_EXPIRADO;
 
             case VIGENTE:
                 break;
 
             default:
-                return Codigo.VERIFICACION_INVALIDA;
+                return CodigosRespuesta.VERIFICACION_INVALIDA;
         }
 
         if (fechaActual.isBefore(registro.getFechaGeneracion())) {
-            return Codigo.VERIFICACION_INVALIDA;
+            return CodigosRespuesta.VERIFICACION_INVALIDA;
         }
 
         if (!fechaActual.isBefore(registro.getFechaExpiracion())) {
-            return Codigo.CODIGO_EXPIRADO;
+            return CodigosRespuesta.CODIGO_EXPIRADO;
         }
 
         if (registro.getIntentos() >= MAXIMO_INTENTOS) {
-            return Codigo.LIMITE_INTENTOS_ALCANZADO;
+            return CodigosRespuesta.LIMITE_INTENTOS_ALCANZADO;
         }
 
         return null;
     }
 
-    private Codigo procesarIntento(Connection conexion, CodigoVerificacion registro,
+    private String procesarIntento(Connection conexion, CodigoVerificacion registro,
             VerificacionPendiente verificacion, char[] codigo) throws SQLException {
 
         byte[] hash = registro.getCodigoHash();
@@ -327,13 +327,13 @@ public final class ServicioMFA {
         }
 
         boolean actualizado;
-        Codigo resultado;
+        String resultado;
 
         if (codigoCorrecto) {
             actualizado = codigoDAO.actualizarEstadoCodigo(conexion,
                     registro.getIdCodigo(), EstadoCodigoVerificacion.USADO);
 
-            resultado = Codigo.CODIGO_VERIFICADO;
+            resultado = CodigosRespuesta.CODIGO_VERIFICADO;
         } else {
             int intentos = registro.getIntentos() + 1;
             boolean limiteAlcanzado = intentos >= MAXIMO_INTENTOS;
@@ -346,7 +346,7 @@ public final class ServicioMFA {
                     registro.getIdCodigo(), intentos, estado);
 
             resultado = limiteAlcanzado
-                    ? Codigo.LIMITE_INTENTOS_ALCANZADO : Codigo.CODIGO_INVALIDO;
+                    ? CodigosRespuesta.LIMITE_INTENTOS_ALCANZADO : CodigosRespuesta.CODIGO_INVALIDO;
         }
 
         if (!actualizado) {
@@ -354,26 +354,26 @@ public final class ServicioMFA {
             invalidarCodigo(conexion, registro);
 
             return !fechaActual.isBefore(registro.getFechaExpiracion())
-                    ? Codigo.CODIGO_EXPIRADO : Codigo.VERIFICACION_INVALIDA;
+                    ? CodigosRespuesta.CODIGO_EXPIRADO : CodigosRespuesta.VERIFICACION_INVALIDA;
         }
 
         if (codigoCorrecto && haExpiradoVerificacion(
                 verificacion, codigoDAO.obtenerFechaActualBD(conexion))) {
-            return Codigo.CODIGO_EXPIRADO;
+            return CodigosRespuesta.CODIGO_EXPIRADO;
         }
 
         return resultado;
     }
 
-    private Codigo comprobarReenvio(CodigoVerificacion registro,
+    private String comprobarReenvio(CodigoVerificacion registro,
             VerificacionPendiente verificacion, Instant fechaActual) {
 
         if (registro == null) {
-            return Codigo.VERIFICACION_INVALIDA;
+            return CodigosRespuesta.VERIFICACION_INVALIDA;
         }
 
         if (haExpiradoVerificacion(verificacion, fechaActual)) {
-            return Codigo.CODIGO_EXPIRADO;
+            return CodigosRespuesta.CODIGO_EXPIRADO;
         }
 
         switch (registro.getEstado()) {
@@ -382,26 +382,26 @@ public final class ServicioMFA {
                 break;
 
             default:
-                return Codigo.VERIFICACION_INVALIDA;
+                return CodigosRespuesta.VERIFICACION_INVALIDA;
         }
 
         if (fechaActual.isBefore(registro.getFechaGeneracion())) {
-            return Codigo.VERIFICACION_INVALIDA;
+            return CodigosRespuesta.VERIFICACION_INVALIDA;
         }
 
         if (registro.getIntentos() >= MAXIMO_INTENTOS) {
-            return Codigo.LIMITE_INTENTOS_ALCANZADO;
+            return CodigosRespuesta.LIMITE_INTENTOS_ALCANZADO;
         }
 
         if (!puedeReenviar(verificacion, fechaActual)) {
-            return Codigo.REENVIO_NO_DISPONIBLE;
+            return CodigosRespuesta.REENVIO_NO_DISPONIBLE;
         }
 
-        return Codigo.CODIGO_REENVIADO;
+        return CodigosRespuesta.CODIGO_REENVIADO;
     }
 
     private ResultadoMFA enviarCodigo(String correo, char[] codigo,
-            VerificacionPendiente verificacion, Codigo resultado) throws SQLException {
+            VerificacionPendiente verificacion, String resultado) throws SQLException {
 
         try {
             servicioCorreo.enviarCodigoVerificacion(correo, codigo, verificacion.operacion);
@@ -409,11 +409,11 @@ public final class ServicioMFA {
             int vigencia = confirmarEnvio(verificacion);
 
             if (vigencia < 0) {
-                return ResultadoMFA.error(Codigo.VERIFICACION_INVALIDA);
+                return ResultadoMFA.error(CodigosRespuesta.VERIFICACION_INVALIDA);
             }
 
             if (vigencia == 0) {
-                return ResultadoMFA.error(Codigo.CODIGO_EXPIRADO);
+                return ResultadoMFA.error(CodigosRespuesta.CODIGO_EXPIRADO);
             }
 
             String idVerificacion;
@@ -434,7 +434,7 @@ public final class ServicioMFA {
                 throw error;
             }
 
-            return ResultadoMFA.error(Codigo.ERROR_ENVIO_CODIGO);
+            return ResultadoMFA.error(CodigosRespuesta.ERROR_ENVIO_CODIGO);
 
         } catch (SQLException | RuntimeException e) {
             invalidarCodigo(verificacion, e);
@@ -622,7 +622,7 @@ public final class ServicioMFA {
     }
 
     private ResultadoMFA registrarFallo(VerificacionPendiente verificacion,
-            Codigo resultado) throws SQLException {
+            String resultado) throws SQLException {
 
         Integer idUsuario = null;
         Integer idOrden = null;
@@ -632,7 +632,7 @@ public final class ServicioMFA {
             idOrden = verificacion.idOrden;
         }
 
-        boolean expirado = resultado == Codigo.CODIGO_EXPIRADO;
+        boolean expirado = CodigosRespuesta.CODIGO_EXPIRADO.equals(resultado);
 
         TipoEventoSeguridad tipoEvento = expirado
                 ? TipoEventoSeguridad.MFA_VENCIDO : TipoEventoSeguridad.MFA_INVALIDO;

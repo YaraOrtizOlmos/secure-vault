@@ -11,15 +11,30 @@ import securevault.serverproxy.server.persistencia.TipoConexion;
 public final class EventoSeguridadDAO {
 
     public void registrarEvento(
-            Integer idUsuario, 
+            Integer idUsuario,
             Integer idOrden,
-            TipoEventoSeguridad tipoEvento, 
+            TipoEventoSeguridad tipoEvento,
             String descripcion,
             TipoConexion tipoConexion) throws SQLException {
+
+        try (Connection conexion = ConexionBD.abrir(tipoConexion)) {
+
+            registrarEvento(conexion, idUsuario, idOrden,
+                    tipoEvento, descripcion);
+        }
+    }
+
+    public void registrarEvento(
+            Connection conexion,
+            Integer idUsuario,
+            Integer idOrden,
+            TipoEventoSeguridad tipoEvento,
+            String descripcion) throws SQLException {
 
         if (descripcion == null
                 || descripcion.trim().isEmpty()
                 || descripcion.length() > 255) {
+
             throw new IllegalArgumentException(
                     "Los datos del evento de seguridad no son válidos.");
         }
@@ -29,8 +44,7 @@ public final class EventoSeguridadDAO {
                 + "tipo_evento, descripcion) "
                 + "VALUES (?, ?, UTC_TIMESTAMP(3), ?, ?)";
 
-        try (Connection conexion = ConexionBD.abrir(tipoConexion);
-                PreparedStatement ps = conexion.prepareStatement(consulta)) {
+        try (PreparedStatement ps = conexion.prepareStatement(consulta)) {
 
             if (idUsuario == null) {
                 ps.setNull(1, Types.INTEGER);
@@ -47,7 +61,10 @@ public final class EventoSeguridadDAO {
             ps.setString(3, tipoEvento.name());
             ps.setString(4, descripcion);
 
-            ps.executeUpdate();
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException(
+                        "No fue posible registrar el evento de seguridad.");
+            }
         }
     }
 }

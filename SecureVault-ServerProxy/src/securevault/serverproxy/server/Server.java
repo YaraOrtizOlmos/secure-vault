@@ -12,6 +12,13 @@ import securevault.serverproxy.configuracion.ConfiguracionServidor;
 import securevault.serverproxy.seguridad.AutenticacionLlaveCompartida;
 import securevault.serverproxy.seguridad.ConfiguracionTLS;
 import securevault.serverproxy.seguridad.ControlMensajesRepetidos;
+import securevault.serverproxy.server.correo.ConfiguracionCorreo;
+import securevault.serverproxy.server.correo.ServicioCorreo;
+import securevault.serverproxy.server.correo.ServicioCorreoJavaMail;
+import securevault.serverproxy.server.seguridad.JwtUtil;
+import securevault.serverproxy.server.servicios.ServicioAutenticacion;
+import securevault.serverproxy.server.servicios.ServicioAutorizacion;
+import securevault.serverproxy.server.servicios.ServicioMFA;
 
 public final class Server {
 
@@ -24,6 +31,7 @@ public final class Server {
     }
 
     public static void main(String[] args) {
+
         try {
             iniciarServidor();
 
@@ -33,7 +41,8 @@ public final class Server {
             System.exit(1);
 
         } catch (IllegalStateException | IllegalArgumentException ex) {
-            LOGGER.severe( "La configuración del servidor es inválida.");
+            LOGGER.severe(
+                    "La configuración del servidor es inválida.");
             System.exit(1);
 
         } catch (GeneralSecurityException ex) {
@@ -56,7 +65,7 @@ public final class Server {
 
     private static void iniciarServidor()
             throws IOException, GeneralSecurityException {
-        
+
         SSLContext contextoTLS = ConfiguracionTLS.crearContextoTLSServidor();
 
         AutenticacionLlaveCompartida autenticacion =
@@ -66,11 +75,27 @@ public final class Server {
         ControlMensajesRepetidos controlMensajes =
                 new ControlMensajesRepetidos();
 
-        ManejadorProxy manejador =
-                new ManejadorProxy(autenticacion, controlMensajes);
+        ConfiguracionCorreo configuracionCorreo = ConfiguracionCorreo.cargar();
 
-        try (SSLServerSocket socketServidor =
-                crearSocketEscuchaTLS(contextoTLS)) {
+        ServicioCorreo servicioCorreo = new ServicioCorreoJavaMail(configuracionCorreo);
+
+        ServicioAutenticacion servicioAutenticacion = new ServicioAutenticacion();
+
+        ServicioMFA servicioMFA = new ServicioMFA(servicioCorreo);
+
+        JwtUtil jwtUtil = new JwtUtil();
+
+        ServicioAutorizacion servicioAutorizacion = new ServicioAutorizacion(jwtUtil);
+
+        ManejadorProxy manejador = new ManejadorProxy(
+                autenticacion,
+                controlMensajes,
+                servicioAutenticacion,
+                servicioMFA,
+                jwtUtil,
+                servicioAutorizacion);
+
+        try (SSLServerSocket socketServidor = crearSocketEscuchaTLS(contextoTLS)) {
             LOGGER.info(
                     "Servidor central disponible para recibir conexiones.");
 
@@ -91,7 +116,8 @@ public final class Server {
                 (SSLServerSocket) fabricaSockets.createServerSocket();
 
         try {
-            socketServidor.setEnabledProtocols( new String[]{PROTOCOLO_TLS});
+
+            socketServidor.setEnabledProtocols(new String[]{PROTOCOLO_TLS});
             socketServidor.setUseClientMode(false);
             socketServidor.setWantClientAuth(false);
             socketServidor.setNeedClientAuth(false);
@@ -110,7 +136,7 @@ public final class Server {
             } catch (IOException exCierre) {
                 ex.addSuppressed(exCierre);
             }
-            
+
             throw ex;
         }
     }

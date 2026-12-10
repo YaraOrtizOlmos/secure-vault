@@ -142,4 +142,75 @@ public final class UsuarioDAO {
             }
         }
     }
+    
+    public Rol obtenerRolUsuarioActivo(int idUsuario)
+            throws SQLException {
+
+        Rol rol = null;
+
+        String consulta = "SELECT r.id_rol, r.descripcion "
+                + "FROM usuarios u "
+                + "INNER JOIN roles r ON u.id_rol = r.id_rol "
+                + "WHERE u.id_usuario = ? AND u.estado = 1";
+
+        try (Connection conexion = ConexionBD.abrir(TipoConexion.AUTENTICACION);
+                PreparedStatement ps = conexion.prepareStatement(consulta)) {
+
+            ps.setInt(1, idUsuario);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    rol = new Rol(
+                            rs.getInt("id_rol"),
+                            rs.getString("descripcion")
+                    );
+                }
+            }
+        }
+
+        return rol;
+    }
+    
+    public Usuario obtenerUsuarioActivoPorId(int idUsuario)
+        throws SQLException {
+
+        Usuario usuario = null;
+
+        String consulta = "SELECT u.id_usuario, u.id_rol, "
+                + "u.nombre_completo, u.nombre_usuario, "
+                + "u.correo, u.estado, r.descripcion "
+                + "FROM usuarios u "
+                + "INNER JOIN roles r ON r.id_rol = u.id_rol "
+                + "WHERE u.id_usuario = ? AND u.estado = 1";
+
+        try (Connection conexion = ConexionBD.abrir(TipoConexion.AUTENTICACION);
+                PreparedStatement ps = conexion.prepareStatement(consulta)) {
+
+            ps.setInt(1, idUsuario);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    Rol rol = new Rol(
+                            rs.getInt("id_rol"),
+                            rs.getString("descripcion")
+                    );
+
+                    usuario = new Usuario(
+                            rs.getInt("id_usuario"),
+                            rol,
+                            rs.getString("nombre_completo"),
+                            rs.getString("nombre_usuario"),
+                            null,
+                            rs.getString("correo"),
+                            rs.getBoolean("estado")
+                    );
+                }
+            }
+        }
+
+        return usuario;
+    }
 }

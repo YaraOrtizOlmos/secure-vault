@@ -15,6 +15,7 @@ import java.util.Arrays;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
+import securevault.serverproxy.comunicacion.CodigosRespuesta;
 import securevault.serverproxy.comunicacion.ComunicacionTramas;
 import securevault.serverproxy.comunicacion.MensajeAutenticado;
 import securevault.serverproxy.comunicacion.MensajeCifrado;
@@ -397,7 +398,7 @@ public final class ManejadorCliente {
         Respuesta respuesta = new Respuesta(
                 idSolicitud,
                 false,
-                "ERROR_COMUNICACION",
+                CodigosRespuesta.ERROR_COMUNICACION,
                 "No fue posible completar la solicitud.",
                 null);
 
