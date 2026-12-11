@@ -57,32 +57,4 @@ public final class DocumentoRespaldo {
     public int getPosicion() {
         return posicion;
     }
-
-    public static final class DatosDocumento {
-
-        private final int idDocumento;
-        private final String nombreArchivo;
-        private final int posicion;
-
-        public DatosDocumento(int idDocumento,
-                String nombreArchivo,
-                int posicion) {
-
-            this.idDocumento = idDocumento;
-            this.nombreArchivo = nombreArchivo;
-            this.posicion = posicion;
-        }
-
-        public int getIdDocumento() {
-            return idDocumento;
-        }
-
-        public String getNombreArchivo() {
-            return nombreArchivo;
-        }
-
-        public int getPosicion() {
-            return posicion;
-        }
-    }
 }

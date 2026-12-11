@@ -14,7 +14,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
-import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.RegistroBitacoraSeguridadDTO;
@@ -33,9 +32,9 @@ public class AuditorController {
     private static final String ETIQUETA_SIN_EJECUTAR =
             "Auditoría sin ejecutar";
     private static final String ETIQUETA_INTEGRA =
-            "Resultado: Auditoría íntegra";
+            "Auditoría íntegra";
     private static final String ETIQUETA_ALTERADA =
-            "Resultado: Alteración detectada";
+            "Alteración detectada";
 
     @FXML
     private Button btnCerrarSesion;
@@ -118,12 +117,6 @@ public class AuditorController {
                     ex,
                     "No se pudo ejecutar la auditoría de la bitácora. "
                     + "Intente nuevamente.");
-        } catch (ErrorBaseDatosException ex) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    "No se pudo ejecutar la auditoría de la bitácora. Error "
-                    + "al consultar la base de datos. Intente nuevamente.",
-                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
@@ -179,6 +172,18 @@ public class AuditorController {
                 new PropertyValueFactory<>("detalle"));
         colEstado.setCellValueFactory(
                 new PropertyValueFactory<>("estado"));
+        colEstado.setCellFactory(columna -> new javafx.scene.control.TableCell<RegistroBitacoraSeguridadDTO, String>() {
+            @Override
+            protected void updateItem(String valor, boolean vacio) {
+                super.updateItem(valor, vacio);
+                if (vacio || valor == null) {
+                    setText(null);
+                } else {
+                    // "Válido" y "Alterado" ya llegan listos desde BitacoraServicioRed
+                    setText("SIN_VERIFICAR".equals(valor) ? "Sin verificar" : valor);
+                }
+            }
+        });
 
         tblBitacora.setItems(registros);
         tblBitacora.setPlaceholder(new Label("Tabla sin contenido"));
@@ -200,12 +205,6 @@ public class AuditorController {
                     ex,
                     "No se pudo consultar la bitácora de seguridad. Intente "
                     + "nuevamente.");
-        } catch (ErrorBaseDatosException ex) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    "No se pudo consultar la bitácora de seguridad. Error al "
-                    + "consultar la base de datos. Intente nuevamente.",
-                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",

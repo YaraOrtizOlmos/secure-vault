@@ -27,7 +27,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
-import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorIntegridadException;
 import securevault.cliente.excepciones.ErrorServicioException;
@@ -321,12 +320,6 @@ public class OperadorController {
                     "Error de integridad",
                     ex.getMessage(),
                     Alert.AlertType.ERROR);
-        } catch (ErrorBaseDatosException ex) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    "No se pudo registrar la orden financiera. Error al "
-                    + "guardar en la base de datos. Intente nuevamente.",
-                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
@@ -428,7 +421,7 @@ public class OperadorController {
             manejarErrorCodigoServicio(ex, "No se pudo consultar o descargar el documento.");
         } catch (ErrorIntegridadException ex) {
             UtilidadesFX.mostrarAlertaSimple("Problema de integridad", ex.getMessage(), Alert.AlertType.ERROR);
-        } catch (ErrorBaseDatosException | ErrorConexionException
+        } catch (ErrorConexionException
                 | IOException | GeneralSecurityException ex) {
             UtilidadesFX.mostrarAlertaSimple("Error de consulta o descarga",
                     "No se pudo completar la consulta o guardar el documento.",
@@ -496,13 +489,6 @@ public class OperadorController {
                     ex,
                     "No se pudo consultar el estado de las solicitudes. "
                     + "Intente nuevamente.");
-        } catch (ErrorBaseDatosException ex) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    "No se pudo consultar el estado de las solicitudes. "
-                    + "Error al consultar la base de datos. Intente "
-                    + "nuevamente.",
-                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",

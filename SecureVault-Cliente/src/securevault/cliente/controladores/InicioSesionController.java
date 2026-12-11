@@ -10,8 +10,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-import securevault.cliente.excepciones.CredencialesInvalidasException;
-import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.UsuarioDTO;
@@ -60,16 +58,6 @@ public class InicioSesionController {
 
         } catch (ErrorServicioException e) {
             manejarErrorServicioInicio(e);
-        } catch (CredencialesInvalidasException e) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Credenciales incorrectas",
-                    e.getMessage(),
-                    Alert.AlertType.WARNING);
-        } catch (ErrorBaseDatosException e) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    e.getMessage(),
-                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException e) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
