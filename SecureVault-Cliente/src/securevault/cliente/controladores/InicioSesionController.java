@@ -54,9 +54,8 @@ public class InicioSesionController {
             Arrays.fill(caracteresContrasena, '\0');
             contrasenaConsumida = credencial.consumirCaracteres();
 
-            final char[] credencialEnvio = contrasenaConsumida;
-            String idVerificacion = UtilidadesFX.esperar(txtUsuario,
-                    () -> servicioAutenticacion.validarCredenciales(usuario, credencialEnvio));
+            String idVerificacion = servicioAutenticacion.validarCredenciales(
+                    usuario, contrasenaConsumida);
             procesarVerificacionMfa(idVerificacion);
 
         } catch (ErrorServicioException e) {
@@ -81,9 +80,6 @@ public class InicioSesionController {
                     "Error de interfaz",
                     "No se pudo cargar la pantalla solicitada.",
                     Alert.AlertType.ERROR);
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de autenticación",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         } finally {
             if (contrasenaConsumida != null) {
                 Arrays.fill(contrasenaConsumida, '\0');

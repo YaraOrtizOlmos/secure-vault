@@ -142,11 +142,11 @@ public class CodigoVerificacionController {
 
         try {
             if (servicioOrden != null) {
-                idVerificacion = UtilidadesFX.esperar(btnReenviar, () -> servicioOrden.reenviarMfaEvaluacion(
-                        idVerificacion, tokenEvaluacion));
+                idVerificacion = servicioOrden.reenviarMfaEvaluacion(
+                        idVerificacion, tokenEvaluacion);
             } else {
-                idVerificacion = UtilidadesFX.esperar(btnReenviar, () -> servicioAutenticacion.reenviarCodigoMfa(
-                        idVerificacion));
+                idVerificacion = servicioAutenticacion.reenviarCodigoMfa(
+                        idVerificacion);
             }
             limpiarBuffer();
             actualizarEtiquetaPin();
@@ -159,7 +159,7 @@ public class CodigoVerificacionController {
             manejarErrorMfa(e);
         } catch (ErrorBaseDatosException e) {
             btnReenviar.setDisable(false);
-            
+
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de base de datos",
                     "No se pudo completar la operación. Error al consultar "
@@ -167,16 +167,12 @@ public class CodigoVerificacionController {
                     Alert.AlertType.ERROR);
         } catch (ErrorConexionException e) {
             btnReenviar.setDisable(false);
-            
+
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
                     "Error de conexión. Ocurrió un fallo de conexión al "
                     + "servidor. Intente nuevamente",
                     Alert.AlertType.ERROR);
-        } catch (Exception ex) {
-            btnReenviar.setDisable(false);
-            UtilidadesFX.mostrarAlertaSimple("Error de reenvío",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         }
     }
 
@@ -195,13 +191,12 @@ public class CodigoVerificacionController {
             actualizarEtiquetaPin();
             codigoConsumido = credencialPin.consumirCaracteres();
 
-            final char[] codigoEnvio = codigoConsumido;
             if (servicioOrden != null) {
-                preparacionEvaluacion = UtilidadesFX.esperar(btnConfirmar, () -> servicioOrden.confirmarMfaEvaluacion(
-                        idVerificacion, codigoEnvio, tokenEvaluacion));
+                preparacionEvaluacion = servicioOrden.confirmarMfaEvaluacion(
+                        idVerificacion, codigoConsumido, tokenEvaluacion);
             } else {
-                usuarioAutenticado = UtilidadesFX.esperar(btnConfirmar, () -> servicioAutenticacion.verificarCodigoMfa(
-                        idVerificacion, codigoEnvio));
+                usuarioAutenticado = servicioAutenticacion.verificarCodigoMfa(
+                        idVerificacion, codigoConsumido);
             }
 
             verificado = true;
@@ -225,9 +220,6 @@ public class CodigoVerificacionController {
                     "Error de conexión. Ocurrió un fallo de conexión al "
                     + "servidor. Intente nuevamente",
                     Alert.AlertType.ERROR);
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de verificación",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         } finally {
             if (codigoConsumido != null) {
                 Arrays.fill(codigoConsumido, '\0');

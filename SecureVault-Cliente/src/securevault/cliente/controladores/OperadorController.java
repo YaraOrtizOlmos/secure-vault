@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -297,16 +296,13 @@ public class OperadorController {
             nuevaOrden.setIdSolicitante(usuarioActivo.getIdUsuario());
             nuevaOrden.setNombreSolicitante(usuarioActivo.getNombreUsuario());
             nuevaOrden.setDocumentos(new ArrayList<>(documentosAdjuntos));
-            UtilidadesFX.esperar(tblDocumentos, () -> {
-                PreparacionOrdenDTO preparacion = servicioOrden.prepararRegistroOrden(tokenAcceso);
-                nuevaOrden.setFolio(preparacion.getFolio());
-                nuevaOrden.setFechaRegistroEpochMillis(preparacion.getFechaRegistroEpochMillis());
-                byte[] datosCanonicos = DatosCanonicosFirma.construirDatosOrden(nuevaOrden);
-                nuevaOrden.setFirmaSolicitante(FirmaDigitalUtil.firmar(
-                        datosCanonicos, usuarioActivo.getNombreUsuario()));
-                servicioOrden.registrarOrden(nuevaOrden, tokenAcceso);
-                return null;
-            });
+            PreparacionOrdenDTO preparacion = servicioOrden.prepararRegistroOrden(tokenAcceso);
+            nuevaOrden.setFolio(preparacion.getFolio());
+            nuevaOrden.setFechaRegistroEpochMillis(preparacion.getFechaRegistroEpochMillis());
+            byte[] datosCanonicos = DatosCanonicosFirma.construirDatosOrden(nuevaOrden);
+            nuevaOrden.setFirmaSolicitante(FirmaDigitalUtil.firmar(
+                    datosCanonicos, usuarioActivo.getNombreUsuario()));
+            servicioOrden.registrarOrden(nuevaOrden, tokenAcceso);
 
             UtilidadesFX.mostrarAlertaSimple(
                     "Registro exitoso",
@@ -345,20 +341,14 @@ public class OperadorController {
                     + "Intente nuevamente más tarde o contacte al "
                     + "administrador.",
                     Alert.AlertType.ERROR);
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de registro",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         }
     }
 
     @FXML
     private void seleccionarMisSolicitudes(Event event) {
-        if (tabMisSolicitudes != null && tabMisSolicitudes.isSelected()) {
-            Platform.runLater(() -> {
-                if (tabMisSolicitudes.isSelected() && tblSolicitudes.getScene() != null) {
-                    cargarSolicitudes();
-                }
-            });
+        if (tabMisSolicitudes != null && tabMisSolicitudes.isSelected()
+                && tblSolicitudes.getScene() != null) {
+            cargarSolicitudes();
         }
     }
 
@@ -373,11 +363,8 @@ public class OperadorController {
 
         if (usuarioActivo != null && usuarioActivo.getTokenAcceso() != null) {
             try {
-                UtilidadesFX.esperar((javafx.scene.Node) event.getSource(), () -> {
-                    servicioAutenticacion.cerrarSesion(usuarioActivo.getTokenAcceso());
-                    return null;
-                });
-            } catch (Exception ex) {
+                servicioAutenticacion.cerrarSesion(usuarioActivo.getTokenAcceso());
+            } catch (ErrorConexionException | ErrorServicioException ex) {
                 UtilidadesFX.mostrarAlertaSimple(
                         "Aviso al cerrar sesión",
                         "No se pudo notificar el cierre al servidor; se "
@@ -405,8 +392,7 @@ public class OperadorController {
             return;
         }
         try {
-            OrdenFinancieraDTO detalle = UtilidadesFX.esperar(tblSolicitudes,
-                    () -> servicioOrden.consultarDetalleOrden(seleccion.getIdOrden(), usuario.getTokenAcceso()));
+            OrdenFinancieraDTO detalle = servicioOrden.consultarDetalleOrden(seleccion.getIdOrden(), usuario.getTokenAcceso());
             seleccion.setDocumentos(detalle.getDocumentos());
             tblSolicitudes.refresh();
             List<String> nombres = new ArrayList<>();
@@ -432,20 +418,18 @@ public class OperadorController {
             selector.setInitialFileName(doc.getNombreArchivo());
             File destino = selector.showSaveDialog(tblSolicitudes.getScene().getWindow());
             if (destino == null) { return; }
-            UtilidadesFX.esperar(tblSolicitudes, () -> {
-                byte[] contenido = servicioOrden.descargarDocumento(doc.getIdDocumento(), usuario.getTokenAcceso());
-                if (!java.security.MessageDigest.isEqual(doc.getHashDocumento(),
-                        FirmaDigitalUtil.calcularSha256(contenido))) {
-                    throw new ErrorIntegridadException("El documento no coincide con su hash.");
-                }
-                Files.write(destino.toPath(), contenido);
-                return null;
-            });
+            byte[] contenido = servicioOrden.descargarDocumento(doc.getIdDocumento(), usuario.getTokenAcceso());
+            if (!java.security.MessageDigest.isEqual(doc.getHashDocumento(),
+                    FirmaDigitalUtil.calcularSha256(contenido))) {
+                throw new ErrorIntegridadException("El documento no coincide con su hash.");
+            }
+            Files.write(destino.toPath(), contenido);
         } catch (ErrorServicioException ex) {
             manejarErrorCodigoServicio(ex, "No se pudo consultar o descargar el documento.");
         } catch (ErrorIntegridadException ex) {
             UtilidadesFX.mostrarAlertaSimple("Problema de integridad", ex.getMessage(), Alert.AlertType.ERROR);
-        } catch (Exception ex) {
+        } catch (ErrorBaseDatosException | ErrorConexionException
+                | IOException | GeneralSecurityException ex) {
             UtilidadesFX.mostrarAlertaSimple("Error de consulta o descarga",
                     "No se pudo completar la consulta o guardar el documento.",
                     Alert.AlertType.ERROR);
@@ -493,11 +477,6 @@ public class OperadorController {
                 });
 
         tblSolicitudes.setItems(solicitudes);
-        tblSolicitudes.setOnMouseClicked(evento -> {
-            if (evento.getClickCount() == 2) {
-                verDetalleSolicitud(null);
-            }
-        });
         tblSolicitudes.setPlaceholder(new Label("Tabla sin contenido"));
     }
 
@@ -509,8 +488,8 @@ public class OperadorController {
 
         try {
             List<OrdenFinancieraDTO> lista =
-                    UtilidadesFX.esperar(tblSolicitudes, () -> servicioOrden.consultarMisSolicitudes(
-                            usuarioActivo.getTokenAcceso()));
+                    servicioOrden.consultarMisSolicitudes(
+                            usuarioActivo.getTokenAcceso());
             solicitudes.setAll(lista);
         } catch (ErrorServicioException ex) {
             manejarErrorCodigoServicio(
@@ -530,9 +509,6 @@ public class OperadorController {
                     "Error de conexión. Ocurrió un fallo de conexión con el "
                     + "servidor. Intente nuevamente.",
                     Alert.AlertType.ERROR);
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de consulta",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         }
     }
 

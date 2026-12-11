@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.RegistroBitacoraSeguridadDTO;
@@ -38,9 +40,15 @@ public class BitacoraServicioRed implements IBitacoraServicio {
                     texto(registro, "usuario", true),
                     texto(registro, "operacion", false),
                     texto(registro, "detalle", false),
-                    texto(registro, "estado", false));
+                    "Sin verificar");
+            if (!"SIN_VERIFICAR".equals(texto(registro, "estado", false))) {
+                throw invalida();
+            }
             dto.setIdOrden(id(registro, "idOrden", false));
             dto.setFolio(texto(registro, "folio", true));
+            String referencia = dto.getFolio() == null
+                    ? "Orden #" + dto.getIdOrden() : dto.getFolio();
+            dto.setDetalle(dto.getDetalle() + " " + referencia);
             dto.setHashOperacion(bytes(registro, "hashOperacion", true));
             registros.add(dto);
         }
@@ -50,6 +58,7 @@ public class BitacoraServicioRed implements IBitacoraServicio {
     @Override
     public ResultadoAuditoriaDTO ejecutarAuditoria(String token)
             throws ErrorConexionException, ErrorServicioException {
+        List<RegistroBitacoraSeguridadDTO> registros = consultarBitacora(token);
         JsonObject datos = protocolo.solicitar(Operacion.EJECUTAR_AUDITORIA,
                 token, null, CodigosRespuesta.AUDITORIA_COMPLETADA);
         boolean integra = booleano(datos, "integridadVerificada");
@@ -71,6 +80,29 @@ public class BitacoraServicioRed implements IBitacoraServicio {
         if (integra != todosValidos) {
             throw invalida();
         }
-        return new ResultadoAuditoriaDTO(integra, resultados);
+        Set<Integer> mostrados = new HashSet<>();
+        for (RegistroBitacoraSeguridadDTO registro : registros) {
+            String codigo = resultados.get(registro.getIdOrden());
+            if (codigo != null) {
+                registro.setEstado(traducirEstado(codigo));
+                mostrados.add(registro.getIdOrden());
+            }
+        }
+        // Mostrar también las órdenes cuyo asiento falta en la bitácora.
+        for (Map.Entry<Integer, String> entrada : resultados.entrySet()) {
+            if (!mostrados.contains(entrada.getKey())) {
+                RegistroBitacoraSeguridadDTO registro = new RegistroBitacoraSeguridadDTO();
+                registro.setIdOrden(entrada.getKey());
+                registro.setDetalle("Orden #" + entrada.getKey() + " - Sin registro en la consulta");
+                registro.setEstado(traducirEstado(entrada.getValue()));
+                registros.add(registro);
+            }
+        }
+        return new ResultadoAuditoriaDTO(integra, resultados, registros);
+    }
+
+    private String traducirEstado(String codigo) {
+        return CodigosRespuesta.INTEGRIDAD_VERIFICADA.equals(codigo)
+                ? "Válido" : "Alterado";
     }
 }

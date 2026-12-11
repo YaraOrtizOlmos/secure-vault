@@ -125,17 +125,13 @@ public class SupervisorController {
             if (destino == null) {
                 return;
             }
-
-            UtilidadesFX.esperar(tblDocumentos, () -> {
-                byte[] contenido = servicioOrden.descargarDocumento(
-                        doc.getIdDocumento(), usuario.getTokenAcceso());
-                if (!java.security.MessageDigest.isEqual(doc.getHashDocumento(),
-                        FirmaDigitalUtil.calcularSha256(contenido))) {
-                    throw new ErrorIntegridadException("El documento no coincide con su hash.");
-                }
-                Files.write(destino.toPath(), contenido);
-                return null;
-            });
+            byte[] contenido = servicioOrden.descargarDocumento(
+                    doc.getIdDocumento(), usuario.getTokenAcceso());
+            if (!java.security.MessageDigest.isEqual(doc.getHashDocumento(),
+                    FirmaDigitalUtil.calcularSha256(contenido))) {
+                throw new ErrorIntegridadException("El documento no coincide con su hash.");
+            }
+            Files.write(destino.toPath(), contenido);
             lblMensaje.setText("Documento guardado en: " + destino.getName());
         } catch (ErrorServicioException ex) {
             manejarErrorCodigoServicio(
@@ -149,15 +145,12 @@ public class SupervisorController {
                     + "nuevamente.");
         } catch (ErrorIntegridadException ex) {
             UtilidadesFX.mostrarAlertaSimple("Problema de integridad", ex.getMessage(), Alert.AlertType.ERROR);
-        } catch (IOException ex) {
+        } catch (IOException | GeneralSecurityException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error al guardar archivo",
                     "No se pudo guardar el documento en la ubicación "
                     + "seleccionada.",
                     Alert.AlertType.ERROR);
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de operación",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         }
     }
 
@@ -176,11 +169,8 @@ public class SupervisorController {
         UsuarioDTO usuario = SesionUsuario.getUsuarioActual();
         if (usuario != null && usuario.getTokenAcceso() != null) {
             try {
-                UtilidadesFX.esperar(tblPendientes, () -> {
-                    servicioAutenticacion.cerrarSesion(usuario.getTokenAcceso());
-                    return null;
-                });
-            } catch (Exception ex) {
+                servicioAutenticacion.cerrarSesion(usuario.getTokenAcceso());
+            } catch (ErrorConexionException | ErrorServicioException ex) {
                 UtilidadesFX.mostrarAlertaSimple(
                         "Aviso al cerrar sesión",
                         "No se pudo notificar el cierre al servidor; se "
@@ -228,8 +218,7 @@ public class SupervisorController {
 
         String token = usuario.getTokenAcceso();
         try {
-            OrdenFinancieraDTO orden = UtilidadesFX.esperar(tblPendientes,
-                    () -> servicioOrden.consultarDetalleOrden(seleccionada.getIdOrden(), token));
+            OrdenFinancieraDTO orden = servicioOrden.consultarDetalleOrden(seleccionada.getIdOrden(), token);
 
             // RV-01: Solo se evaluan ordenes en estado PENDIENTE
             if (!ESTADO_PENDIENTE.equalsIgnoreCase(orden.getEstado())) {
@@ -241,8 +230,7 @@ public class SupervisorController {
                 return;
             }
 
-            String idVerificacion = UtilidadesFX.esperar(tblPendientes,
-                    () -> servicioOrden.iniciarEvaluacionOrden(orden.getIdOrden(), decision, token));
+            String idVerificacion = servicioOrden.iniciarEvaluacionOrden(orden.getIdOrden(), decision, token);
             PreparacionEvaluacionDTO preparacion =
                     solicitarConfirmacionMfa(idVerificacion, token);
             if (preparacion == null) {
@@ -257,24 +245,20 @@ public class SupervisorController {
                     || SesionUsuario.getUsuarioActual() != usuario) {
                 throw new ErrorIntegridadException("La preparación no corresponde a la evaluación solicitada.");
             }
-
-            UtilidadesFX.esperar(tblPendientes, () -> {
-                // Encadena la firma del autorizador con la orden original y su firma
-                byte[] bytesOrden = DatosCanonicosFirma.construirDatosOrden(orden);
-                byte[] hashOrden = FirmaDigitalUtil.calcularSha256(bytesOrden);
-                byte[] bytesEval = DatosCanonicosFirma.construirDatosEvaluacion(
+            // Encadena la firma del autorizador con la orden original y su firma
+            byte[] bytesOrden = DatosCanonicosFirma.construirDatosOrden(orden);
+            byte[] hashOrden = FirmaDigitalUtil.calcularSha256(bytesOrden);
+            byte[] bytesEval = DatosCanonicosFirma.construirDatosEvaluacion(
                     usuario, orden, preparacion, hashOrden);
-                byte[] firmaAutorizador = FirmaDigitalUtil.firmar(
+            byte[] firmaAutorizador = FirmaDigitalUtil.firmar(
                     bytesEval, usuario.getNombreUsuario());
 
-                servicioOrden.registrarEvaluacionOrden(
+            servicioOrden.registrarEvaluacionOrden(
                     orden.getIdOrden(),
                     preparacion.getDecision(),
                     preparacion.getFechaEvaluacionEpochMillis(),
                     firmaAutorizador,
                     token);
-                return null;
-            });
 
             String mensajeExito = DECISION_APROBADA.equals(decision)
                     ? "La orden financiera fue aprobada correctamente."
@@ -311,9 +295,6 @@ public class SupervisorController {
                     + "financiera en este momento. Intente nuevamente más "
                     + "tarde o contacte al administrador.",
                     Alert.AlertType.ERROR);
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de operación",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         }
     }
 
@@ -366,12 +347,7 @@ public class SupervisorController {
                 .addListener((obs, anterior, seleccion) -> {
                     limpiarDetalle();
                     if (seleccion != null) {
-                        Platform.runLater(() -> {
-                            if (tblPendientes.getScene() != null
-                                    && tblPendientes.getSelectionModel().getSelectedItem() == seleccion) {
-                                cargarDetalleOrden(seleccion.getIdOrden());
-                            }
-                        });
+                        cargarDetalleOrden(seleccion.getIdOrden());
                     }
                 });
     }
@@ -393,8 +369,8 @@ public class SupervisorController {
 
         try {
             List<OrdenFinancieraDTO> lista =
-                    UtilidadesFX.esperar(tblPendientes, () -> servicioOrden.consultarOrdenesPendientes(
-                            usuario.getTokenAcceso()));
+                    servicioOrden.consultarOrdenesPendientes(
+                            usuario.getTokenAcceso());
             ordenesPendientes.setAll(lista);
         } catch (ErrorServicioException ex) {
             manejarErrorCodigoServicio(
@@ -407,9 +383,7 @@ public class SupervisorController {
                     "No se pudieron consultar las solicitudes pendientes. "
                     + "Error al consultar la base de datos. Intente "
                     + "nuevamente.");
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de operación",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
+
         }
     }
 
@@ -420,12 +394,7 @@ public class SupervisorController {
         }
 
         try {
-            OrdenFinancieraDTO detalle = UtilidadesFX.esperar(tblPendientes,
-                    () -> servicioOrden.consultarDetalleOrden(idOrden, usuario.getTokenAcceso()));
-            OrdenFinancieraDTO actual = tblPendientes.getSelectionModel().getSelectedItem();
-            if (actual == null || actual.getIdOrden() != idOrden) {
-                return;
-            }
+            OrdenFinancieraDTO detalle = servicioOrden.consultarDetalleOrden(idOrden, usuario.getTokenAcceso());
             txtBeneficiario.setText(textoSeguro(detalle.getBeneficiario()));
             txtMonto.setText(detalle.getMonto() != null
                     ? detalle.getMonto().toPlainString() : "");
@@ -446,9 +415,7 @@ public class SupervisorController {
                     "No se pudo completar la evaluación de la orden "
                     + "financiera. Error en la base de datos. Intente "
                     + "nuevamente.");
-        } catch (Exception ex) {
-            UtilidadesFX.mostrarAlertaSimple("Error de operación",
-                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
+
         }
     }
 
