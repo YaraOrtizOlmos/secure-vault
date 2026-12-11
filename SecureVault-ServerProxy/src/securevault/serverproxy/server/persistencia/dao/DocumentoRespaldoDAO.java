@@ -8,8 +8,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import securevault.serverproxy.server.modelos.DocumentoRespaldo;
-import securevault.serverproxy.server.modelos.DocumentoRespaldo.DatosDocumento;
-import securevault.serverproxy.server.persistencia.ConexionBD;
 import securevault.serverproxy.server.persistencia.TipoConexion;
 
 public final class DocumentoRespaldoDAO {
@@ -36,73 +34,6 @@ public final class DocumentoRespaldoDAO {
 
             return ps.executeUpdate() == 1;
         }
-    }
-
-    public List<DatosDocumento> obtenerDocumentosSolicitante(
-            int idSolicitante,
-            int idOrden) throws SQLException {
-
-        List<DatosDocumento> documentos = new ArrayList<>();
-
-        String consulta = "SELECT d.id_documento, "
-                + "d.nombre_archivo, d.posicion "
-                + "FROM documentos_respaldo d "
-                + "INNER JOIN ordenes o ON o.id_orden = d.id_orden "
-                + "WHERE d.id_orden = ? AND o.id_solicitante = ? "
-                + "ORDER BY d.posicion";
-
-        try (Connection conexion = ConexionBD.abrir(
-                TipoConexion.SOLICITANTE);
-                PreparedStatement ps = conexion.prepareStatement(consulta)) {
-
-            ps.setInt(1, idOrden);
-            ps.setInt(2, idSolicitante);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                while (rs.next()) {
-                    documentos.add(new DatosDocumento(
-                            rs.getInt("id_documento"),
-                            rs.getString("nombre_archivo"),
-                            rs.getInt("posicion")
-                    ));
-                }
-            }
-        }
-
-        return documentos;
-    }
-
-    public DocumentoRespaldo obtenerDocumentoSolicitante(
-            int idSolicitante,
-            int idOrden,
-            int idDocumento) throws SQLException {
-
-        DocumentoRespaldo documento = null;
-
-        String consulta = "SELECT d.* "
-                + "FROM documentos_respaldo d "
-                + "INNER JOIN ordenes o ON o.id_orden = d.id_orden "
-                + "WHERE d.id_orden = ? AND d.id_documento = ? "
-                + "AND o.id_solicitante = ?";
-
-        try (Connection conexion = ConexionBD.abrir(
-                TipoConexion.SOLICITANTE);
-                PreparedStatement ps = conexion.prepareStatement(consulta)) {
-
-            ps.setInt(1, idOrden);
-            ps.setInt(2, idDocumento);
-            ps.setInt(3, idSolicitante);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    documento = construirDocumento(rs);
-                }
-            }
-        }
-
-        return documento;
     }
 
     public List<DocumentoRespaldo> obtenerDocumentosOrdenPendiente(

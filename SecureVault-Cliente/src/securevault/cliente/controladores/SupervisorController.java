@@ -24,7 +24,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorIntegridadException;
 import securevault.cliente.excepciones.ErrorServicioException;
@@ -137,12 +136,8 @@ public class SupervisorController {
             manejarErrorCodigoServicio(
                     ex,
                     "No se pudo descargar el documento. Intente nuevamente.");
-        } catch (ErrorBaseDatosException | ErrorConexionException ex) {
-            manejarErrorServicio(
-                    ex,
-                    "No se pudo completar la evaluación de la orden "
-                    + "financiera. Error en la base de datos. Intente "
-                    + "nuevamente.");
+        } catch (ErrorConexionException ex) {
+            manejarErrorServicio(ex);
         } catch (ErrorIntegridadException ex) {
             UtilidadesFX.mostrarAlertaSimple("Problema de integridad", ex.getMessage(), Alert.AlertType.ERROR);
         } catch (IOException | GeneralSecurityException ex) {
@@ -281,12 +276,8 @@ public class SupervisorController {
                     "No es posible evaluar la orden financiera. Se detectó "
                     + "un problema de integridad en la solicitud.",
                     Alert.AlertType.ERROR);
-        } catch (ErrorBaseDatosException | ErrorConexionException ex) {
-            manejarErrorServicio(
-                    ex,
-                    "No se pudo completar la evaluación de la orden "
-                    + "financiera. Error en la base de datos. Intente "
-                    + "nuevamente.");
+        } catch (ErrorConexionException ex) {
+            manejarErrorServicio(ex);
         } catch (IOException | GeneralSecurityException
                 | IllegalArgumentException | ArithmeticException ex) {
             UtilidadesFX.mostrarAlertaSimple(
@@ -377,12 +368,8 @@ public class SupervisorController {
                     ex,
                     "No se pudieron consultar las solicitudes pendientes. "
                     + "Intente nuevamente.");
-        } catch (ErrorBaseDatosException | ErrorConexionException ex) {
-            manejarErrorServicio(
-                    ex,
-                    "No se pudieron consultar las solicitudes pendientes. "
-                    + "Error al consultar la base de datos. Intente "
-                    + "nuevamente.");
+        } catch (ErrorConexionException ex) {
+            manejarErrorServicio(ex);
 
         }
     }
@@ -409,12 +396,8 @@ public class SupervisorController {
                     ex,
                     "No se pudo consultar el detalle de la orden. Intente "
                     + "nuevamente.");
-        } catch (ErrorBaseDatosException | ErrorConexionException ex) {
-            manejarErrorServicio(
-                    ex,
-                    "No se pudo completar la evaluación de la orden "
-                    + "financiera. Error en la base de datos. Intente "
-                    + "nuevamente.");
+        } catch (ErrorConexionException ex) {
+            manejarErrorServicio(ex);
 
         }
     }
@@ -431,19 +414,12 @@ public class SupervisorController {
         return usuario;
     }
 
-    private void manejarErrorServicio(Exception ex, String mensajeBd) {
-        if (ex instanceof ErrorConexionException) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de conexión",
-                    "Error de conexión. Ocurrió un fallo de conexión con el "
-                    + "servidor. Intente nuevamente.",
-                    Alert.AlertType.ERROR);
-        } else {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    mensajeBd,
-                    Alert.AlertType.ERROR);
-        }
+    private void manejarErrorServicio(ErrorConexionException ex) {
+        UtilidadesFX.mostrarAlertaSimple(
+                "Error de conexión",
+                "Error de conexión. Ocurrió un fallo de conexión con el "
+                + "servidor. Intente nuevamente.",
+                Alert.AlertType.ERROR);
     }
 
     private void manejarErrorCodigoServicio(

@@ -1,9 +1,7 @@
 package securevault.cliente.servicios.red;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Arrays;
-import java.util.UUID;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.UsuarioDTO;
@@ -11,7 +9,15 @@ import securevault.cliente.servicios.IAutenticacionServicio;
 
 public class AutenticacionServicioRed implements IAutenticacionServicio {
 
-    private final ClienteSocket clienteSocket = new ClienteSocket();
+    private final ProtocoloServicio protocolo;
+
+    public AutenticacionServicioRed() {
+        this(new ClienteSocket()::enviarSolicitud);
+    }
+
+    AutenticacionServicioRed(ProtocoloServicio.Transporte transporte) {
+        this.protocolo = new ProtocoloServicio(transporte);
+    }
 
     @Override
     public String validarCredenciales(
@@ -23,13 +29,13 @@ public class AutenticacionServicioRed implements IAutenticacionServicio {
             datos.addProperty("nombreUsuario", usuario);
             datos.addProperty("contrasenia", new String(contrasenia));
 
-            Respuesta respuesta = enviarSolicitud(
+            JsonObject respuesta = protocolo.solicitar(
                     Operacion.VALIDAR_CREDENCIALES,
                     null,
                     datos,
                     CodigosRespuesta.MFA_REQUERIDO);
 
-            return obtenerCadena(respuesta.getDatos(), "idVerificacion");
+            return obtenerCadena(respuesta, "idVerificacion");
         } finally {
             Arrays.fill(contrasenia, '\0');
         }
@@ -45,14 +51,13 @@ public class AutenticacionServicioRed implements IAutenticacionServicio {
             datos.addProperty("idVerificacion", idVerificacion);
             datos.addProperty("codigo", new String(codigo));
 
-            Respuesta respuesta = enviarSolicitud(
+            JsonObject datosUsuario = protocolo.solicitar(
                     Operacion.VERIFICAR_CODIGO_MFA,
                     null,
                     datos,
                     CodigosRespuesta.AUTENTICACION_EXITOSA);
 
-            JsonObject datosUsuario = respuesta.getDatos();
-            int idUsuario = obtenerIdUsuario(datosUsuario);
+            int idUsuario = ProtocoloServicio.id(datosUsuario, "idUsuario", false);
 
             String nombreCompleto = obtenerCadena(datosUsuario, "nombreCompleto");
             String nombreUsuario = obtenerCadena(datosUsuario, "nombreUsuario");
@@ -85,95 +90,34 @@ public class AutenticacionServicioRed implements IAutenticacionServicio {
         JsonObject datos = new JsonObject();
         datos.addProperty("idVerificacion", idVerificacion);
 
-        Respuesta respuesta = enviarSolicitud(
+        JsonObject respuesta = protocolo.solicitar(
                 Operacion.REENVIAR_CODIGO_MFA,
                 null,
                 datos,
                 CodigosRespuesta.CODIGO_REENVIADO);
 
-        return obtenerCadena(respuesta.getDatos(), "idVerificacion");
+        return obtenerCadena(respuesta, "idVerificacion");
     }
 
     @Override
     public void cerrarSesion(String tokenAcceso)
             throws ErrorConexionException, ErrorServicioException {
 
-        enviarSolicitud(
+        protocolo.solicitar(
                 Operacion.CERRAR_SESION,
                 tokenAcceso,
                 null,
                 CodigosRespuesta.SESION_CERRADA);
     }
 
-    private Respuesta enviarSolicitud(
-            Operacion operacion,
-            String token,
-            JsonObject datos,
-            String codigoEsperado)
-            throws ErrorConexionException, ErrorServicioException {
-
-        Solicitud solicitud = new Solicitud(
-                UUID.randomUUID().toString(),
-                operacion,
-                token,
-                datos);
-
-        Respuesta respuesta = clienteSocket.enviarSolicitud(solicitud);
-
-        if (!respuesta.isExito()) {
-            throw new ErrorServicioException(
-                    respuesta.getCodigo(),
-                    respuesta.getMensaje());
-        }
-
-        if (!codigoEsperado.equals(respuesta.getCodigo())) {
-            throw new ErrorConexionException(
-                    "El servidor devolvió una respuesta inesperada.");
-        }
-
-        return respuesta;
-    }
-
-    private String obtenerCadena(JsonObject datos, String campo)
+    // ProtocoloServicio acepta textos vacios; la autenticacion no
+    private static String obtenerCadena(JsonObject datos, String campo)
             throws ErrorConexionException {
 
-        JsonElement elemento = datos == null ? null : datos.get(campo);
-
-        if (elemento == null
-                || !elemento.isJsonPrimitive()
-                || !elemento.getAsJsonPrimitive().isString()
-                || elemento.getAsString().trim().isEmpty()) {
-
-            throw new ErrorConexionException(
-                    "El servidor devolvió datos incompletos o inválidos.");
+        String valor = ProtocoloServicio.texto(datos, campo, false);
+        if (valor.trim().isEmpty()) {
+            throw ProtocoloServicio.invalida();
         }
-
-        return elemento.getAsString();
-    }
-
-    private int obtenerIdUsuario(JsonObject datos)
-            throws ErrorConexionException {
-
-        JsonElement elemento = datos == null ? null : datos.get("idUsuario");
-
-        if (elemento == null
-                || !elemento.isJsonPrimitive()
-                || !elemento.getAsJsonPrimitive().isNumber()) {
-            throw new ErrorConexionException(
-                    "El servidor devolvió un identificador inválido.");
-        }
-
-        try {
-            int idUsuario = elemento.getAsBigDecimal().intValueExact();
-
-            if (idUsuario <= 0) {
-                throw new ErrorConexionException(
-                        "El servidor devolvió un identificador inválido.");
-            }
-            return idUsuario;
-        } catch (ArithmeticException | NumberFormatException ex) {
-            throw new ErrorConexionException(
-                    "El servidor devolvió un identificador inválido.", ex);
-        }
+        return valor;
     }
 }

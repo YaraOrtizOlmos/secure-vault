@@ -88,32 +88,6 @@ public final class OrdenDAO {
         return ordenes;
     }
 
-    public Orden obtenerOrdenSolicitante(int idSolicitante,
-            int idOrden) throws SQLException {
-
-        Orden orden = null;
-
-        String consulta = "SELECT * FROM ordenes "
-                + "WHERE id_solicitante = ? AND id_orden = ?";
-
-        try (Connection conexion = ConexionBD.abrir(
-                TipoConexion.SOLICITANTE);
-                PreparedStatement ps = conexion.prepareStatement(consulta)) {
-
-            ps.setInt(1, idSolicitante);
-            ps.setInt(2, idOrden);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    orden = construirOrden(rs);
-                }
-            }
-        }
-
-        return orden;
-    }
-
     public Orden obtenerOrdenSolicitantePorFolio(int idSolicitante,
             String folio) throws SQLException {
 

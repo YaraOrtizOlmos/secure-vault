@@ -12,8 +12,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import javafx.util.Duration;
-import securevault.cliente.excepciones.CredencialesInvalidasException;
-import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorServicioException;
 import securevault.cliente.modelos.PreparacionEvaluacionDTO;
@@ -157,14 +155,6 @@ public class CodigoVerificacionController {
             iniciarTemporizadorReenvio();
         } catch (ErrorServicioException e) {
             manejarErrorMfa(e);
-        } catch (ErrorBaseDatosException e) {
-            btnReenviar.setDisable(false);
-
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    "No se pudo completar la operación. Error al consultar "
-                    + "la base de datos. Intente nuevamente",
-                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException e) {
             btnReenviar.setDisable(false);
 
@@ -203,17 +193,6 @@ public class CodigoVerificacionController {
             cerrarVentana();
         } catch (ErrorServicioException e) {
             manejarErrorMfa(e);
-        } catch (CredencialesInvalidasException e) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Código inválido",
-                    e.getMessage(),
-                    Alert.AlertType.WARNING);
-        } catch (ErrorBaseDatosException e) {
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Error de base de datos",
-                    "No se pudo completar la operación. Error al consultar "
-                    + "la base de datos. Intente nuevamente",
-                    Alert.AlertType.ERROR);
         } catch (ErrorConexionException e) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
