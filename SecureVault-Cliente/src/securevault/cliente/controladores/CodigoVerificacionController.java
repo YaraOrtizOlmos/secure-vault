@@ -49,7 +49,6 @@ public class CodigoVerificacionController {
     private String tokenEvaluacion;
     private UsuarioDTO usuarioAutenticado;
     private PreparacionEvaluacionDTO preparacionEvaluacion;
-    private char[] codigoConfirmado;
     private boolean verificado = false;
 
     private Timeline temporizadorReenvio;
@@ -104,13 +103,6 @@ public class CodigoVerificacionController {
         return verificado;
     }
 
-    public char[] getCodigoConfirmado() {
-        if (codigoConfirmado == null) {
-            return null;
-        }
-        return Arrays.copyOf(codigoConfirmado, codigoConfirmado.length);
-    }
-
     @FXML
     private void presionarDigito(ActionEvent event) {
         if (longitudActual >= LONGITUD_PIN) {
@@ -150,11 +142,11 @@ public class CodigoVerificacionController {
 
         try {
             if (servicioOrden != null) {
-                idVerificacion = servicioOrden.reenviarMfaEvaluacion(
-                        idVerificacion, tokenEvaluacion);
+                idVerificacion = UtilidadesFX.esperar(btnReenviar, () -> servicioOrden.reenviarMfaEvaluacion(
+                        idVerificacion, tokenEvaluacion));
             } else {
-                idVerificacion = servicioAutenticacion.reenviarCodigoMfa(
-                        idVerificacion);
+                idVerificacion = UtilidadesFX.esperar(btnReenviar, () -> servicioAutenticacion.reenviarCodigoMfa(
+                        idVerificacion));
             }
             limpiarBuffer();
             actualizarEtiquetaPin();
@@ -181,6 +173,10 @@ public class CodigoVerificacionController {
                     "Error de conexión. Ocurrió un fallo de conexión al "
                     + "servidor. Intente nuevamente",
                     Alert.AlertType.ERROR);
+        } catch (Exception ex) {
+            btnReenviar.setDisable(false);
+            UtilidadesFX.mostrarAlertaSimple("Error de reenvío",
+                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         }
     }
 
@@ -199,22 +195,15 @@ public class CodigoVerificacionController {
             actualizarEtiquetaPin();
             codigoConsumido = credencialPin.consumirCaracteres();
 
+            final char[] codigoEnvio = codigoConsumido;
             if (servicioOrden != null) {
-                preparacionEvaluacion = servicioOrden.confirmarMfaEvaluacion(
-                        idVerificacion,
-                        codigoConsumido,
-                        tokenEvaluacion);
+                preparacionEvaluacion = UtilidadesFX.esperar(btnConfirmar, () -> servicioOrden.confirmarMfaEvaluacion(
+                        idVerificacion, codigoEnvio, tokenEvaluacion));
             } else {
-                usuarioAutenticado = servicioAutenticacion.verificarCodigoMfa(
-                        idVerificacion,
-                        codigoConsumido);
+                usuarioAutenticado = UtilidadesFX.esperar(btnConfirmar, () -> servicioAutenticacion.verificarCodigoMfa(
+                        idVerificacion, codigoEnvio));
             }
 
-            if (codigoConfirmado != null) {
-                Arrays.fill(codigoConfirmado, '\0');
-            }
-            codigoConfirmado = Arrays.copyOf(
-                    codigoConsumido, codigoConsumido.length);
             verificado = true;
             cerrarVentana();
         } catch (ErrorServicioException e) {
@@ -236,6 +225,9 @@ public class CodigoVerificacionController {
                     "Error de conexión. Ocurrió un fallo de conexión al "
                     + "servidor. Intente nuevamente",
                     Alert.AlertType.ERROR);
+        } catch (Exception ex) {
+            UtilidadesFX.mostrarAlertaSimple("Error de verificación",
+                    "No se pudo completar la operación.", Alert.AlertType.ERROR);
         } finally {
             if (codigoConsumido != null) {
                 Arrays.fill(codigoConsumido, '\0');
@@ -321,10 +313,6 @@ public class CodigoVerificacionController {
 
     private void limpiarBuffer() {
         limpiarBufferSoloPin();
-        if (codigoConfirmado != null) {
-            Arrays.fill(codigoConfirmado, '\0');
-            codigoConfirmado = null;
-        }
         preparacionEvaluacion = null;
     }
 
@@ -390,6 +378,7 @@ public class CodigoVerificacionController {
             return;
         }
 
+        if (segundosRestantes == 0) { btnReenviar.setDisable(false); }
         UtilidadesFX.mostrarAlertaSimple(
                 "Error de verificación",
                 ex.getMessage(),

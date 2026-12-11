@@ -87,7 +87,10 @@ public class OrdenFinancieraDTO {
     
     // Getter derivado para mostrar el conteo en la columna "Documentos" de Mis solicitudes
     public String getResumenDocumentos() {
-        int cantidad = (documentos == null) ? 0 : documentos.size();
+        if (documentos == null) {
+            return "Ver detalle";
+        }
+        int cantidad = documentos.size();
         return cantidad + (cantidad == 1 ? " documento" : " documentos");
     }
 }
