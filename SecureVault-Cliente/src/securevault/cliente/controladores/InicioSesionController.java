@@ -31,7 +31,6 @@ public class InicioSesionController {
     @FXML
     private Label lblMensaje;
 
-    // En la Fase 5 se sustituye por AutenticacionServicioRed
     private final IAutenticacionServicio servicioAutenticacion =
             new AutenticacionServicioRed();
 

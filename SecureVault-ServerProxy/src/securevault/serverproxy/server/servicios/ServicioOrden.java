@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
-import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -14,6 +13,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.Locale;
 
 import securevault.serverproxy.comunicacion.CodigosRespuesta;
 import securevault.serverproxy.server.modelos.DocumentoRespaldo;
@@ -38,11 +39,7 @@ public final class ServicioOrden {
 
     private static final int VIGENCIA_PREPARACION_SEGUNDOS = 300;
     private static final int MAXIMO_PREPARACIONES = 1000;
-    private static final int MAXIMO_INTENTOS_FOLIO = 100;
-    private static final int LONGITUD_FOLIO = 4;
-
-    private static final String CARACTERES_FOLIO =
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final int MAXIMO_FOLIOS = 999;
 
     private final OrdenDAO ordenDAO;
     private final DocumentoRespaldoDAO documentoDAO;
@@ -51,7 +48,6 @@ public final class ServicioOrden {
     private final EventoSeguridadDAO eventoDAO = new EventoSeguridadDAO();
 
     private final CifradoDatosUtil cifradoDatos;
-    private final SecureRandom generadorAleatorio;
 
     private final Map<Integer, PreparacionRegistroOrden> preparacionesRegistro;
 
@@ -62,7 +58,6 @@ public final class ServicioOrden {
         this.usuarioDAO = new UsuarioDAO();
 
         this.cifradoDatos = cifradoDatos;
-        this.generadorAleatorio = new SecureRandom();
 
         this.preparacionesRegistro = new HashMap<>();
     }
@@ -357,19 +352,11 @@ public final class ServicioOrden {
 
     private String generarFolioDisponible() throws SQLException {
 
-        for (int intento = 0; intento < MAXIMO_INTENTOS_FOLIO; intento++) {
-            StringBuilder folio = new StringBuilder(LONGITUD_FOLIO);
-
-            for (int posicion = 0; posicion < LONGITUD_FOLIO; posicion++) {
-                int indice = generadorAleatorio.nextInt(CARACTERES_FOLIO.length());
-                folio.append(CARACTERES_FOLIO.charAt(indice));
-            }
-
-            String folioGenerado = folio.toString();
-
-            if (!estaFolioReservado(folioGenerado)
-                    && !ordenDAO.existeFolio(folioGenerado)) {
-                return folioGenerado;
+        Set<String> folios = ordenDAO.obtenerFolios();
+        for (int consecutivo = 1; consecutivo <= MAXIMO_FOLIOS; consecutivo++) {
+            String folio = String.format(Locale.ROOT, "F%03d", consecutivo);
+            if (!folios.contains(folio) && !estaFolioReservado(folio)) {
+                return folio;
             }
         }
 

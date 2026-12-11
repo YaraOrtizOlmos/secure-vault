@@ -41,7 +41,7 @@ import securevault.cliente.seguridad.SesionUsuario;
 import securevault.cliente.servicios.IAutenticacionServicio;
 import securevault.cliente.servicios.IOrdenServicio;
 import securevault.cliente.servicios.red.AutenticacionServicioRed;
-import securevault.cliente.servicios.mock.OrdenServicioMock;
+import securevault.cliente.servicios.red.OrdenServicioRed;
 import securevault.cliente.servicios.red.CodigosRespuesta;
 import securevault.cliente.utilidades.NavegadorVistas;
 import securevault.cliente.utilidades.UtilidadesFX;
@@ -55,7 +55,7 @@ public class OperadorController {
     private static final long TAMANO_MAXIMO_TOTAL_BYTES = 25L * 1024 * 1024;
     private static final List<String> EXTENSIONES_PERMITIDAS =
             Arrays.asList("PDF", "JPG", "JPEG", "PNG");
-    private static final String PATRON_MONTO = "^\\d{1,13}(\\.\\d{1,2})?$";
+    private static final String PATRON_MONTO = "^\\d{1,7}(\\.\\d{1,2})?$";
 
     // Cabeceras binarias para validar el formato real y evitar archivos renombrados
     private static final byte[] FIRMA_PDF = {0x25, 0x50, 0x44, 0x46, 0x2D};
@@ -102,8 +102,7 @@ public class OperadorController {
     @FXML
     private TableColumn<OrdenFinancieraDTO, String> colEstado;
 
-    // En Fase 5 se sustituyen por sus implementaciones Red
-    private final IOrdenServicio servicioOrden = new OrdenServicioMock();
+    private final IOrdenServicio servicioOrden = new OrdenServicioRed();
     private final IAutenticacionServicio servicioAutenticacion =
             new AutenticacionServicioRed();
 
@@ -117,7 +116,7 @@ public class OperadorController {
         configurarTablaDocumentos();
         configurarTablaSolicitudes();
         actualizarContadorDocumentos();
-        cargarSolicitudes();
+        // El historial se carga cuando se selecciona su pestaña.
     }
 
     @FXML
@@ -150,7 +149,8 @@ public class OperadorController {
         }
 
         String nombreArchivo = archivoSeleccionado.getName();
-        if (nombreArchivo.length() > LONGITUD_MAXIMA_NOMBRE) {
+        if (nombreArchivo.codePointCount(0, nombreArchivo.length()) > LONGITUD_MAXIMA_NOMBRE
+                || nombreArchivo.contains(":") || nombreArchivo.codePoints().anyMatch(Character::isISOControl)) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Nombre de archivo inválido",
                     "El nombre del documento no debe exceder los 255 "
@@ -194,6 +194,11 @@ public class OperadorController {
 
         try {
             byte[] contenido = Files.readAllBytes(archivoSeleccionado.toPath());
+            if (contenido.length > TAMANO_MAXIMO_ARCHIVO_BYTES
+                    || calcularTamanoTotalAdjuntos() + contenido.length > TAMANO_MAXIMO_TOTAL_BYTES) {
+                mostrarErrorValidacionFormulario("El archivo supera el límite permitido.");
+                return;
+            }
             if (!coincideFirmaMagica(contenido, formato)) {
                 mostrarAlertaFormatoNoPermitido();
                 return;
@@ -283,30 +288,20 @@ public class OperadorController {
         String tokenAcceso = usuarioActivo.getTokenAcceso();
 
         try {
-            // Se solicita folio y reloj oficiales antes de firmar
-            PreparacionOrdenDTO preparacion =
-                    servicioOrden.prepararRegistroOrden(tokenAcceso);
-
             renumerarDocumentos();
-
             OrdenFinancieraDTO nuevaOrden = new OrdenFinancieraDTO();
-            nuevaOrden.setFolio(preparacion.getFolio());
-            nuevaOrden.setFechaRegistroEpochMillis(
-                    preparacion.getFechaRegistroEpochMillis());
             nuevaOrden.setMonto(monto);
             nuevaOrden.setBeneficiario(txtBeneficiario.getText().trim());
             nuevaOrden.setDescripcion(txtDescripcion.getText().trim());
             nuevaOrden.setIdSolicitante(usuarioActivo.getIdUsuario());
             nuevaOrden.setNombreSolicitante(usuarioActivo.getNombreUsuario());
             nuevaOrden.setDocumentos(new ArrayList<>(documentosAdjuntos));
-
-            byte[] datosCanonicos =
-                    DatosCanonicosFirma.construirDatosOrden(nuevaOrden);
-            byte[] firmaSolicitante = FirmaDigitalUtil.firmar(
-                    datosCanonicos,
-                    usuarioActivo.getNombreUsuario());
-            nuevaOrden.setFirmaSolicitante(firmaSolicitante);
-
+            PreparacionOrdenDTO preparacion = servicioOrden.prepararRegistroOrden(tokenAcceso);
+            nuevaOrden.setFolio(preparacion.getFolio());
+            nuevaOrden.setFechaRegistroEpochMillis(preparacion.getFechaRegistroEpochMillis());
+            byte[] datosCanonicos = DatosCanonicosFirma.construirDatosOrden(nuevaOrden);
+            nuevaOrden.setFirmaSolicitante(FirmaDigitalUtil.firmar(
+                    datosCanonicos, usuarioActivo.getNombreUsuario()));
             servicioOrden.registrarOrden(nuevaOrden, tokenAcceso);
 
             UtilidadesFX.mostrarAlertaSimple(
@@ -315,7 +310,7 @@ public class OperadorController {
                     Alert.AlertType.INFORMATION);
 
             limpiarCamposFormulario();
-            cargarSolicitudes();
+            // El historial se actualiza al abrir su pestaña.
         } catch (ErrorServicioException ex) {
             manejarErrorCodigoServicio(
                     ex,
@@ -335,8 +330,8 @@ public class OperadorController {
         } catch (ErrorConexionException ex) {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
-                    "No se pudo completar el registro. Ocurrió un fallo de "
-                    + "conexión con el servidor. Intente nuevamente.",
+                    "No se recibió confirmación del servidor. Consulta Mis solicitudes "
+                    + "antes de volver a enviar la orden.",
                     Alert.AlertType.ERROR);
         } catch (IOException | GeneralSecurityException
                 | IllegalArgumentException | ArithmeticException ex) {
@@ -351,7 +346,8 @@ public class OperadorController {
 
     @FXML
     private void seleccionarMisSolicitudes(Event event) {
-        if (tabMisSolicitudes != null && tabMisSolicitudes.isSelected()) {
+        if (tabMisSolicitudes != null && tabMisSolicitudes.isSelected()
+                && tblSolicitudes.getScene() != null) {
             cargarSolicitudes();
         }
     }
@@ -367,8 +363,7 @@ public class OperadorController {
 
         if (usuarioActivo != null && usuarioActivo.getTokenAcceso() != null) {
             try {
-                servicioAutenticacion.cerrarSesion(
-                        usuarioActivo.getTokenAcceso());
+                servicioAutenticacion.cerrarSesion(usuarioActivo.getTokenAcceso());
             } catch (ErrorConexionException | ErrorServicioException ex) {
                 UtilidadesFX.mostrarAlertaSimple(
                         "Aviso al cerrar sesión",
@@ -385,6 +380,58 @@ public class OperadorController {
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de interfaz",
                     "No se pudo regresar a la pantalla de inicio de sesión.",
+                    Alert.AlertType.ERROR);
+        }
+    }
+
+    @FXML
+    private void verDetalleSolicitud(ActionEvent event) {
+        OrdenFinancieraDTO seleccion = tblSolicitudes.getSelectionModel().getSelectedItem();
+        UsuarioDTO usuario = SesionUsuario.getUsuarioActual();
+        if (seleccion == null || usuario == null) {
+            return;
+        }
+        try {
+            OrdenFinancieraDTO detalle = servicioOrden.consultarDetalleOrden(seleccion.getIdOrden(), usuario.getTokenAcceso());
+            seleccion.setDocumentos(detalle.getDocumentos());
+            tblSolicitudes.refresh();
+            List<String> nombres = new ArrayList<>();
+            for (DocumentoRespaldoDTO doc : detalle.getDocumentos()) {
+                nombres.add(doc.getPosicion() + ". " + doc.getNombreArchivo());
+            }
+            if (nombres.isEmpty()) {
+                UtilidadesFX.mostrarAlertaSimple("Detalle " + detalle.getFolio(),
+                        "No hay documentos de respaldo.", Alert.AlertType.INFORMATION);
+                return;
+            }
+            javafx.scene.control.ChoiceDialog<String> dialogo =
+                    new javafx.scene.control.ChoiceDialog<>(nombres.get(0), nombres);
+            dialogo.setTitle("Detalle " + detalle.getFolio());
+            dialogo.setHeaderText("Estado: " + detalle.getEstado()
+                    + "\nDocumentos: " + nombres.size());
+            dialogo.setContentText("Selecciona un documento para descargar:");
+            java.util.Optional<String> opcion = dialogo.showAndWait();
+            if (!opcion.isPresent()) { return; }
+            DocumentoRespaldoDTO doc = detalle.getDocumentos().get(nombres.indexOf(opcion.get()));
+            FileChooser selector = new FileChooser();
+            selector.setTitle("Guardar documento de respaldo");
+            selector.setInitialFileName(doc.getNombreArchivo());
+            File destino = selector.showSaveDialog(tblSolicitudes.getScene().getWindow());
+            if (destino == null) { return; }
+            byte[] contenido = servicioOrden.descargarDocumento(doc.getIdDocumento(), usuario.getTokenAcceso());
+            if (!java.security.MessageDigest.isEqual(doc.getHashDocumento(),
+                    FirmaDigitalUtil.calcularSha256(contenido))) {
+                throw new ErrorIntegridadException("El documento no coincide con su hash.");
+            }
+            Files.write(destino.toPath(), contenido);
+        } catch (ErrorServicioException ex) {
+            manejarErrorCodigoServicio(ex, "No se pudo consultar o descargar el documento.");
+        } catch (ErrorIntegridadException ex) {
+            UtilidadesFX.mostrarAlertaSimple("Problema de integridad", ex.getMessage(), Alert.AlertType.ERROR);
+        } catch (ErrorBaseDatosException | ErrorConexionException
+                | IOException | GeneralSecurityException ex) {
+            UtilidadesFX.mostrarAlertaSimple("Error de consulta o descarga",
+                    "No se pudo completar la consulta o guardar el documento.",
                     Alert.AlertType.ERROR);
         }
     }
@@ -488,9 +535,16 @@ public class OperadorController {
         BigDecimal monto = new BigDecimal(textoMonto)
                 .setScale(2, RoundingMode.UNNECESSARY);
 
-        if (monto.compareTo(BigDecimal.ZERO) <= 0) {
+        if (monto.compareTo(new BigDecimal("1.00")) < 0
+                || monto.compareTo(new BigDecimal("9999999.00")) > 0) {
             mostrarErrorValidacionFormulario(
-                    "El monto debe ser mayor a cero.");
+                    "El monto debe estar entre 1.00 y 9999999.00.");
+            return null;
+        }
+
+        if (beneficiario.codePointCount(0, beneficiario.length()) > 150
+                || descripcion.codePointCount(0, descripcion.length()) > 500) {
+            mostrarErrorValidacionFormulario("Beneficiario: máximo 150 caracteres. Descripción: máximo 500.");
             return null;
         }
 

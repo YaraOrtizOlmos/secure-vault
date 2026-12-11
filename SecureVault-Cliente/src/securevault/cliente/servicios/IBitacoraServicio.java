@@ -1,6 +1,7 @@
 package securevault.cliente.servicios;
 
 import java.util.List;
+import securevault.cliente.modelos.ResultadoAuditoriaDTO;
 import securevault.cliente.excepciones.ErrorBaseDatosException;
 import securevault.cliente.excepciones.ErrorConexionException;
 import securevault.cliente.excepciones.ErrorServicioException;
@@ -17,7 +18,7 @@ public interface IBitacoraServicio {
             ErrorConexionException,
             ErrorServicioException;
 
-    boolean ejecutarAuditoria(String tokenAcceso)
+    ResultadoAuditoriaDTO ejecutarAuditoria(String tokenAcceso)
             throws ErrorBaseDatosException,
             ErrorConexionException,
             ErrorServicioException;

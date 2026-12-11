@@ -94,7 +94,7 @@
                   </VBox>
                </content>
             </Tab>
-            <Tab text="Mis solicitudes">
+            <Tab fx:id="tabMisSolicitudes" onSelectionChanged="#seleccionarMisSolicitudes" text="Mis solicitudes">
                <content>
                   <VBox spacing="10.0">
                      <children>
@@ -114,6 +114,7 @@
                         </TableView>
                         <HBox alignment="CENTER_RIGHT">
                            <children>
+                              <Button mnemonicParsing="false" onAction="#verDetalleSolicitud" text="Ver detalle / Descargar" />
                               <Button mnemonicParsing="false" onAction="#actualizarSolicitudes" text="Actualizar" />
                            </children>
                         </HBox>

@@ -49,7 +49,6 @@ public class CodigoVerificacionController {
     private String tokenEvaluacion;
     private UsuarioDTO usuarioAutenticado;
     private PreparacionEvaluacionDTO preparacionEvaluacion;
-    private char[] codigoConfirmado;
     private boolean verificado = false;
 
     private Timeline temporizadorReenvio;
@@ -102,13 +101,6 @@ public class CodigoVerificacionController {
 
     public boolean isVerificado() {
         return verificado;
-    }
-
-    public char[] getCodigoConfirmado() {
-        if (codigoConfirmado == null) {
-            return null;
-        }
-        return Arrays.copyOf(codigoConfirmado, codigoConfirmado.length);
     }
 
     @FXML
@@ -167,7 +159,7 @@ public class CodigoVerificacionController {
             manejarErrorMfa(e);
         } catch (ErrorBaseDatosException e) {
             btnReenviar.setDisable(false);
-            
+
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de base de datos",
                     "No se pudo completar la operación. Error al consultar "
@@ -175,7 +167,7 @@ public class CodigoVerificacionController {
                     Alert.AlertType.ERROR);
         } catch (ErrorConexionException e) {
             btnReenviar.setDisable(false);
-            
+
             UtilidadesFX.mostrarAlertaSimple(
                     "Error de conexión",
                     "Error de conexión. Ocurrió un fallo de conexión al "
@@ -201,20 +193,12 @@ public class CodigoVerificacionController {
 
             if (servicioOrden != null) {
                 preparacionEvaluacion = servicioOrden.confirmarMfaEvaluacion(
-                        idVerificacion,
-                        codigoConsumido,
-                        tokenEvaluacion);
+                        idVerificacion, codigoConsumido, tokenEvaluacion);
             } else {
                 usuarioAutenticado = servicioAutenticacion.verificarCodigoMfa(
-                        idVerificacion,
-                        codigoConsumido);
+                        idVerificacion, codigoConsumido);
             }
 
-            if (codigoConfirmado != null) {
-                Arrays.fill(codigoConfirmado, '\0');
-            }
-            codigoConfirmado = Arrays.copyOf(
-                    codigoConsumido, codigoConsumido.length);
             verificado = true;
             cerrarVentana();
         } catch (ErrorServicioException e) {
@@ -321,10 +305,6 @@ public class CodigoVerificacionController {
 
     private void limpiarBuffer() {
         limpiarBufferSoloPin();
-        if (codigoConfirmado != null) {
-            Arrays.fill(codigoConfirmado, '\0');
-            codigoConfirmado = null;
-        }
         preparacionEvaluacion = null;
     }
 
@@ -390,6 +370,7 @@ public class CodigoVerificacionController {
             return;
         }
 
+        if (segundosRestantes == 0) { btnReenviar.setDisable(false); }
         UtilidadesFX.mostrarAlertaSimple(
                 "Error de verificación",
                 ex.getMessage(),

@@ -11,7 +11,7 @@ import securevault.cliente.SecureVaultCliente;
  * @author sebas
  */
 public class UtilidadesFX {
-    
+
     private static final String RUTA_VISTAS = "/securevault/cliente/vistas/";
 
     private UtilidadesFX() {}
@@ -37,5 +37,5 @@ public class UtilidadesFX {
         Optional<ButtonType> resultado = alerta.showAndWait();
         return resultado.isPresent() && resultado.get() == ButtonType.OK;
     }
-    
+
 }

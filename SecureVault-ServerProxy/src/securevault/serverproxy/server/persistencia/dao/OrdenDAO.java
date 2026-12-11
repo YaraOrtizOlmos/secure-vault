@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.TimeZone;
 import securevault.serverproxy.server.modelos.EstadoOrden;
 import securevault.serverproxy.server.modelos.Orden;
@@ -295,6 +297,20 @@ public final class OrdenDAO {
                 rs.getBytes("firma_solicitante"),
                 rs.getBytes("firma_autorizador")
         );
+    }
+
+    public Set<String> obtenerFolios() throws SQLException {
+        String consulta = "SELECT UPPER(folio) FROM ordenes WHERE folio LIKE 'F%'";
+        Set<String> folios = new HashSet<>();
+
+        try (Connection conexion = ConexionBD.abrir(TipoConexion.SOLICITANTE);
+                PreparedStatement ps = conexion.prepareStatement(consulta);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                folios.add(rs.getString(1));
+            }
+        }
+        return folios;
     }
 
     public boolean existeFolio(String folio) throws SQLException {

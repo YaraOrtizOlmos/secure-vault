@@ -2,6 +2,8 @@ package securevault.cliente.controladores;
 
 import java.io.IOException;
 import java.util.List;
+import javafx.application.Platform;
+import securevault.cliente.modelos.ResultadoAuditoriaDTO;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -20,8 +22,8 @@ import securevault.cliente.modelos.UsuarioDTO;
 import securevault.cliente.seguridad.SesionUsuario;
 import securevault.cliente.servicios.IAutenticacionServicio;
 import securevault.cliente.servicios.IBitacoraServicio;
-import securevault.cliente.servicios.mock.AutenticacionServicioMock;
-import securevault.cliente.servicios.mock.BitacoraServicioMock;
+import securevault.cliente.servicios.red.AutenticacionServicioRed;
+import securevault.cliente.servicios.red.BitacoraServicioRed;
 import securevault.cliente.servicios.red.CodigosRespuesta;
 import securevault.cliente.utilidades.NavegadorVistas;
 import securevault.cliente.utilidades.UtilidadesFX;
@@ -59,9 +61,9 @@ public class AuditorController {
     private Button btnAuditar;
 
     private final IBitacoraServicio servicioBitacora =
-            new BitacoraServicioMock();
+            new BitacoraServicioRed();
     private final IAutenticacionServicio servicioAutenticacion =
-            new AutenticacionServicioMock();
+            new AutenticacionServicioRed();
 
     private final ObservableList<RegistroBitacoraSeguridadDTO> registros =
             FXCollections.observableArrayList();
@@ -69,7 +71,7 @@ public class AuditorController {
     @FXML
     public void initialize() {
         configurarTablaBitacora();
-        cargarBitacora();
+        Platform.runLater(this::cargarBitacora);
     }
 
     @FXML
@@ -84,23 +86,19 @@ public class AuditorController {
             return;
         }
 
-        if (registros.isEmpty()) {
-            lblResultado.setText(ETIQUETA_SIN_EJECUTAR);
-            UtilidadesFX.mostrarAlertaSimple(
-                    "Auditoría de bitácora",
-                    "No existen registros en la bitácora para auditar.",
-                    Alert.AlertType.INFORMATION);
-            return;
-        }
-
+        lblResultado.setText(ETIQUETA_SIN_EJECUTAR);
+        registros.clear();
         try {
-            boolean integra = servicioBitacora.ejecutarAuditoria(
-                    usuario.getTokenAcceso());
-            List<RegistroBitacoraSeguridadDTO> actualizados =
-                    servicioBitacora.consultarBitacora(usuario.getTokenAcceso());
-            registros.setAll(actualizados);
+            ResultadoAuditoriaDTO resultado =
+                    servicioBitacora.ejecutarAuditoria(usuario.getTokenAcceso());
+            registros.setAll(resultado.getRegistros());
 
-            if (integra) {
+            if (resultado.getResultados().isEmpty()) {
+                lblResultado.setText("Auditoría completada: sin órdenes");
+                return;
+            }
+
+            if (resultado.isIntegridadVerificada()) {
                 lblResultado.setText(ETIQUETA_INTEGRA);
                 UtilidadesFX.mostrarAlertaSimple(
                         "Auditoría completada",
@@ -164,6 +162,13 @@ public class AuditorController {
     private void configurarTablaBitacora() {
         colId.setCellValueFactory(
                 new PropertyValueFactory<>("idBitacora"));
+        colId.setCellFactory(columna -> new javafx.scene.control.TableCell<RegistroBitacoraSeguridadDTO, Integer>() {
+            @Override
+            protected void updateItem(Integer valor, boolean vacio) {
+                super.updateItem(valor, vacio);
+                setText(vacio || valor == null || valor == 0 ? "" : valor.toString());
+            }
+        });
         colFecha.setCellValueFactory(
                 new PropertyValueFactory<>("fecha"));
         colUsuario.setCellValueFactory(
