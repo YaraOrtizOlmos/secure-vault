@@ -64,6 +64,26 @@ public class AutenticacionServicioRed implements IAutenticacionServicio {
             String rol = obtenerCadena(datosUsuario, "rol");
             String tokenAcceso = obtenerCadena(datosUsuario, "tokenAcceso");
 
+            // PRUEBA 3 (integridad del token). Desactivada: quitar las diagonales
+            // solo para ejecutar la prueba en local y no subirla activa, porque
+            // imprime el token de acceso en consola.
+            // int ronda = 1; // 1 = token original, 2 = rol cambiado, 3 = firma cambiada
+            // System.out.println("TOKEN ORIGINAL: " + tokenAcceso);
+            // String[] p = tokenAcceso.split("\\.");
+            // if (ronda == 2) {
+            //     String claims = new String(java.util.Base64.getUrlDecoder().decode(p[1]),
+            //             java.nio.charset.StandardCharsets.UTF_8)
+            //             .replace("SOLICITANTE", "AUTORIZADOR");
+            //     p[1] = java.util.Base64.getUrlEncoder().withoutPadding()
+            //             .encodeToString(claims.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            // } else if (ronda == 3) {
+            //     p[2] = (p[2].startsWith("A") ? "B" : "A") + p[2].substring(1);
+            // }
+            // if (ronda != 1) {
+            //     tokenAcceso = p[0] + "." + p[1] + "." + p[2];
+            //     System.out.println("TOKEN ALTERADO: " + tokenAcceso);
+            // }
+
             if (!"SOLICITANTE".equals(rol)
                     && !"AUTORIZADOR".equals(rol)
                     && !"AUDITOR".equals(rol)) {
