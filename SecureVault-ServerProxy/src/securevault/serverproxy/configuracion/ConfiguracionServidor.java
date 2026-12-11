@@ -33,11 +33,6 @@ public final class ConfiguracionServidor {
         HOST_SERVIDOR = leerPropiedad(
                 propiedades, "servidor.host");
 
-        if (!HOST_SERVIDOR.equals("127.0.0.1")) {
-            throw new IllegalStateException(
-                    "El servidor debe utilizar la interfaz local.");
-        }
-
         PUERTO_SERVIDOR = leerEntero(
                 propiedades, "servidor.port", 1, 65535);
 

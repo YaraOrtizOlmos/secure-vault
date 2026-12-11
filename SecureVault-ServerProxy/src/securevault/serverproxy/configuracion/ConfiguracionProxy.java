@@ -45,22 +45,11 @@ public final class ConfiguracionProxy {
         HOST_PROXY = leerPropiedad(
                 propiedades, "proxy.host");
 
-        if (!HOST_PROXY.equals("0.0.0.0")
-                && !HOST_PROXY.equals("127.0.0.1")) {
-            throw new IllegalStateException(
-                    "La dirección del proxy no es válida.");
-        }
-
         PUERTO_PROXY = leerEntero(
                 propiedades, "proxy.port", 1, 65535);
 
         HOST_SERVIDOR = leerPropiedad(
                 propiedades, "servidor.host");
-
-        if (!HOST_SERVIDOR.equals("127.0.0.1")) {
-            throw new IllegalStateException(
-                    "El servidor debe utilizar la interfaz local.");
-        }
 
         PUERTO_SERVIDOR = leerEntero(
                 propiedades, "servidor.port", 1, 65535);
