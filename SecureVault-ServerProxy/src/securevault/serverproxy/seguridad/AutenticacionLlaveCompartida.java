@@ -20,7 +20,6 @@ public final class AutenticacionLlaveCompartida {
 
     private static final String ALGORITMO = "HmacSHA256";
     private static final String VARIABLE_ENTORNO_PSK = "SECUREVAULT_PSK";
-    private static final String ACCESS_KEY_ID_AUTORIZADO = "PROXY_SECUREVAULT_01";
 
     private static final int TAMANO_LLAVE = 32;
     private static final int TAMANO_HMAC = 32;
@@ -36,9 +35,9 @@ public final class AutenticacionLlaveCompartida {
     public AutenticacionLlaveCompartida(String accessKeyId)
             throws GeneralSecurityException {
 
-        if (!ACCESS_KEY_ID_AUTORIZADO.equals(accessKeyId)) {
+        if (accessKeyId == null || accessKeyId.trim().isEmpty()) {
             throw new IllegalStateException(
-                    "Identificador de acceso no autorizado.");
+                    "El identificador de acceso no está configurado.");
         }
 
         this.accessKeyId = accessKeyId;
@@ -124,7 +123,7 @@ public final class AutenticacionLlaveCompartida {
 
         String identificadorCanonico = Base64.getEncoder()
                 .encodeToString(identificador);
-        
+
         if (!identificadorCanonico.equals(mensaje.getIdentificadorMensaje())) {
             return false;
         }
@@ -162,7 +161,7 @@ public final class AutenticacionLlaveCompartida {
                 fechaGeneracion,
                 identificadorMensaje,
                 contenido);
-        
+
         try {
             return mac.doFinal(datos);
         } finally {
